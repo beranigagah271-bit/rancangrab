@@ -1,0 +1,22 @@
+[
+  {
+    "id": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "createdAt": "2026-11-19",
+    "salt": "49a909041a1e1f999b78c83d3eb1fe58",
+    "passwordHash": "b946144479b25a562557cae07adf51802a1951206300823c8e463865b912963841919c41b99a5ea2a3f01443608bfeb1c253001ab61b51ce21b05d5652e9d2f5",
+    "status": "active"
+  },
+  {
+    "id": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "createdAt": "2026-11-19",
+    "salt": "9d2672779c5f0e3f5d5146b4e8799f38",
+    "passwordHash": "2dbe33dedfbb71d13a62fa956393955216442c1411e927f27860ecbfc0b5a890b0f9056b867c92abc1625e76ecd9bca8ea4e699e8e9a8310947aac728e139109",
+    "status": "active"
+  }
+]

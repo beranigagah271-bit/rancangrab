@@ -1,0 +1,348 @@
+import { Fragment } from 'react';
+import { Printer, X } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext.tsx';
+import {
+  type ComputedProjectSummary,
+  formatBytes,
+  formatIDR,
+  formatNumber,
+} from '../utils/calculations.ts';
+
+interface PrintReportViewProps {
+  summary: ComputedProjectSummary;
+  onClose: () => void;
+}
+
+export function PrintReportView({ summary, onClose }: PrintReportViewProps) {
+  const { project } = summary;
+  const { t, language, intlLocale } = useLanguage();
+  const pr = t.dashboard.printReport;
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-4 sm:p-8">
+      <div className="mx-auto max-w-4xl rounded-lg border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 no-print">
+          <span className="text-sm font-semibold text-slate-900">{pr.toolbarTitle}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              {pr.printBtn}
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t.common.close}
+              className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="p-8 text-xs text-slate-900 space-y-6">
+          <div className="border-b-2 border-slate-900 pb-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              {pr.docEyebrow}
+            </div>
+            <h1 className="mt-1 text-xl font-bold text-slate-900">{project.name}</h1>
+            <div className="mt-2 grid grid-cols-2 gap-x-8 gap-y-1 text-xs text-slate-600 sm:grid-cols-4">
+              <div>
+                {pr.codeLabel}{' '}
+                <span className="font-mono font-semibold text-slate-900">{project.code}</span>
+              </div>
+              <div>
+                {pr.sectorLabel}{' '}
+                <span className="font-medium text-slate-900">
+                  {t.domain.sectors[project.sector].label}
+                </span>
+              </div>
+              <div>
+                {pr.locationLabel}{' '}
+                <span className="font-medium text-slate-900">{project.location}</span>
+              </div>
+              <div>
+                {pr.ikwLabel}{' '}
+                <span className="font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                  {project.regionalIndex.toFixed(2)}x
+                </span>
+              </div>
+            </div>
+            {(project.projectPicName ||
+              project.fieldPicName ||
+              project.officePhone ||
+              project.mobilePhone ||
+              project.officeAddress) && (
+              <div className="mt-2 grid grid-cols-1 gap-x-8 gap-y-1 border-t border-slate-200 pt-2 text-[11px] text-slate-600 sm:grid-cols-3">
+                <div>
+                  {pr.picProjectLabel}{' '}
+                  <span className="font-semibold text-slate-900">
+                    {project.projectPicName || '-'}
+                  </span>
+                </div>
+                <div>
+                  {pr.picFieldLabel}{' '}
+                  <span className="font-semibold text-slate-900">
+                    {project.fieldPicName || '-'}
+                  </span>
+                </div>
+                <div>
+                  {pr.officePhoneMobileLabel}{' '}
+                  <span className="font-mono font-medium text-slate-900">
+                    {project.officePhone || '-'} / {project.mobilePhone || '-'}
+                  </span>
+                </div>
+                {project.officeAddress && (
+                  <div className="sm:col-span-3">
+                    {pr.officeAddressLabel}{' '}
+                    <span className="font-medium text-slate-900">{project.officeAddress}</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr className="border-y border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-700">
+                <th className="py-2 px-2 text-left">{pr.colCode}</th>
+                <th className="py-2 px-2 text-left">{pr.colDescription}</th>
+                <th className="py-2 px-2 text-center">{pr.colUnit}</th>
+                <th className="py-2 px-2 text-right">{pr.colVolume}</th>
+                <th className="py-2 px-2 text-right">{pr.colUnitPrice}</th>
+                <th className="py-2 px-2 text-right">{pr.colTotalPrice}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.divisions.map((div) => (
+                <Fragment key={div.division.id}>
+                  <tr className="border-b border-slate-200 bg-slate-50 font-semibold">
+                    <td className="py-2 px-2 font-mono">{div.division.code}</td>
+                    <td className="py-2 px-2" colSpan={4}>
+                      <div>{div.division.name}</div>
+                      {(div.division.projectPicName ||
+                        div.division.fieldPicName ||
+                        div.division.officePhone ||
+                        div.division.mobilePhone) && (
+                        <div className="mt-0.5 text-[10px] font-normal text-slate-600">
+                          {pr.picProjectLabel} {div.division.projectPicName || '-'} ·{' '}
+                          {pr.picFieldLabel} {div.division.fieldPicName || '-'} ·{' '}
+                          {pr.officePhoneMobileLabel} {div.division.officePhone || '-'} /{' '}
+                          {div.division.mobilePhone || '-'}
+                          {div.division.officeAddress
+                            ? ` · ${pr.divAddressPrefix} ${div.division.officeAddress}`
+                            : ''}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                      {formatIDR(div.totalBudget, language)}
+                    </td>
+                  </tr>
+                  {div.items.map((ci) => (
+                    <tr key={ci.item.id} className="border-b border-slate-100">
+                      <td className="py-1.5 px-2 font-mono text-slate-600 whitespace-nowrap">
+                        {ci.item.code}
+                      </td>
+                      <td className="py-1.5 px-2">
+                        <div>{ci.item.description}</div>
+                        <div className="text-[10px] text-slate-500 font-mono">{ci.sourceLabel}</div>
+                      </td>
+                      <td className="py-1.5 px-2 text-center font-mono whitespace-nowrap">
+                        {ci.item.unit}
+                      </td>
+                      <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                        {formatNumber(ci.item.volume, 2, language)}
+                      </td>
+                      <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                        {formatIDR(ci.resolvedUnitPrice, language)}
+                      </td>
+                      <td className="py-1.5 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                        {formatIDR(ci.totalBudget, language)}
+                      </td>
+                    </tr>
+                  ))}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="ml-auto max-w-sm space-y-1.5 border-t border-slate-300 pt-3 text-xs">
+            <div className="flex justify-between">
+              <span className="text-slate-600">{pr.subtotalLabel}</span>
+              <span className="font-mono font-medium tabular-nums whitespace-nowrap">
+                {formatIDR(summary.subtotalBudget, language)}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-600">{pr.vatLabel(project.taxPercent)}</span>
+              <span className="font-mono font-medium tabular-nums whitespace-nowrap">
+                {formatIDR(summary.taxAmount, language)}
+              </span>
+            </div>
+            <div className="flex justify-between border-t border-slate-900 pt-2 text-sm font-bold">
+              <span>{pr.grandTotalLabel}</span>
+              <span className="font-mono tabular-nums whitespace-nowrap">
+                {formatIDR(summary.grandTotalBudget, language)}
+              </span>
+            </div>
+          </div>
+
+          {project.estimatorApproval?.status === 'approved' && (
+            <div className="mt-6 rounded-lg border border-emerald-300 bg-emerald-50/40 p-4 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 pb-2">
+                <span className="font-bold uppercase tracking-wider text-emerald-900">
+                  {pr.approvalSheetTitle}
+                </span>
+                <span className="font-mono font-semibold text-emerald-800">
+                  {pr.verifiedApprovedBadge}
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <div className="text-[11px] text-slate-500">{pr.approvingEstimatorLabel}</div>
+                  <div className="mt-0.5 font-semibold text-slate-900">
+                    {project.estimatorApproval.approvedByName || '-'}
+                  </div>
+                  <div className="font-mono text-[11px] text-slate-600">
+                    @{project.estimatorApproval.approvedByUsername || '-'} ·{' '}
+                    {project.estimatorApproval.approvedByRole
+                      ? t.domain.userRoles[project.estimatorApproval.approvedByRole] ||
+                        project.estimatorApproval.approvedByRole
+                      : '-'}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-slate-500">{pr.approvalTimeLabel}</div>
+                  <div className="mt-0.5 font-mono font-medium text-slate-900 tabular-nums">
+                    {project.estimatorApproval.approvedAt
+                      ? new Date(project.estimatorApproval.approvedAt).toLocaleString(intlLocale)
+                      : '-'}
+                  </div>
+                  <div className="font-mono text-[11px] text-slate-600 tabular-nums">
+                    {pr.divAndItemSummary(
+                      project.estimatorApproval.divisionCount ?? summary.divisions.length,
+                      project.estimatorApproval.itemCount ??
+                        summary.divisions.reduce((acc, d) => acc + d.items.length, 0),
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-slate-500">{pr.approvedContractTotalLabel}</div>
+                  <div className="mt-0.5 font-mono font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                    {formatIDR(
+                      project.estimatorApproval.compiledTotal ?? summary.grandTotalBudget,
+                      language,
+                    )}
+                  </div>
+                </div>
+              </div>
+              {project.estimatorApproval.note && (
+                <div className="mt-3 border-t border-emerald-200/80 pt-2 text-[11px] text-slate-700">
+                  <span className="font-semibold">{pr.estimatorNoteLabel}</span>{' '}
+                  {project.estimatorApproval.note}
+                </div>
+              )}
+            </div>
+          )}
+
+          {project.estimatorApproval?.status === 'revision_requested' && (
+            <div className="mt-6 rounded-lg border border-amber-300 bg-amber-50/50 p-4 text-xs">
+              <div className="font-bold uppercase tracking-wider text-amber-900">
+                {pr.revisionRequiredBanner(project.estimatorApproval.approvedByUsername || '-')}
+              </div>
+              {project.estimatorApproval.note && (
+                <p className="mt-1 text-slate-700">{project.estimatorApproval.note}</p>
+              )}
+            </div>
+          )}
+
+          {project.documents && project.documents.length > 0 && (
+            <div className="mt-6 rounded-lg border border-slate-300 p-4 text-xs">
+              <div className="mb-2 font-bold uppercase tracking-wider text-slate-800">
+                {pr.attachmentsTitle(project.documents.length)}
+              </div>
+              <table className="w-full border-collapse text-[11px]">
+                <thead>
+                  <tr className="border-y border-slate-200 bg-slate-50 text-left font-semibold text-slate-700">
+                    <th className="px-2 py-1.5">{pr.colDocName}</th>
+                    <th className="px-2 py-1.5">{pr.colDocCategory}</th>
+                    <th className="px-2 py-1.5">{pr.colDocVersion}</th>
+                    <th className="px-2 py-1.5">SHA-256</th>
+                    <th className="px-2 py-1.5">{pr.colDocControlStatus}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {project.documents.map((doc) => (
+                    <tr key={doc.id}>
+                      <td className="px-2 py-1.5">
+                        <span className="font-medium text-slate-900">{doc.title}</span>{' '}
+                        <span className="font-mono text-slate-500 tabular-nums">
+                          ({doc.fileName} · {formatBytes(doc.sizeBytes)})
+                        </span>
+                        {(doc.identityHolderName || doc.identityHolderRole) && (
+                          <div className="mt-0.5 text-[10px] text-slate-700">
+                            {pr.identityPrefix}{' '}
+                            <span className="font-semibold">{doc.identityHolderName || '-'}</span>
+                            {doc.identityHolderRole ? ` (${doc.identityHolderRole})` : ''}
+                          </div>
+                        )}
+                        {(doc.creditTime || doc.creditLocation || doc.creditAmount !== undefined) && (
+                          <div className="mt-0.5 font-mono text-[10px] text-slate-600 tabular-nums">
+                            {doc.creditTime && (
+                              <span>
+                                {pr.creditTimePrefix}{' '}
+                                {Number.isNaN(new Date(doc.creditTime).getTime())
+                                  ? doc.creditTime
+                                  : new Date(doc.creditTime).toLocaleString(intlLocale)}
+                              </span>
+                            )}
+                            {doc.creditTime && doc.creditLocation && ' · '}
+                            {doc.creditLocation && (
+                              <span>
+                                {pr.creditLocPrefix} {doc.creditLocation}
+                              </span>
+                            )}
+                            {typeof doc.creditAmount === 'number' && doc.creditAmount > 0 && (
+                              <span className="whitespace-nowrap">
+                                {(doc.creditTime || doc.creditLocation) && ' · '}
+                                {pr.creditAmountPrefix} {formatIDR(doc.creditAmount, language)}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2 py-1.5 text-slate-700">
+                        <div>{t.domain.docCategories[doc.category]}</div>
+                        {doc.divisionCode && (
+                          <div className="font-mono text-[10px] text-slate-500">
+                            {doc.divisionCode} — {doc.divisionName}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-2 py-1.5 font-mono">{doc.version}</td>
+                      <td className="px-2 py-1.5 font-mono text-slate-600">
+                        {doc.sha256.slice(0, 14)}...
+                      </td>
+                      <td className="px-2 py-1.5 font-semibold">
+                        {doc.securityStatus === 'locked'
+                          ? pr.secLocked
+                          : doc.securityStatus === 'verified_compiled'
+                            ? pr.secVerified
+                            : pr.secDraft}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+

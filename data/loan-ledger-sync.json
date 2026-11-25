@@ -1,0 +1,604 @@
+{
+  "state": {
+    "connected": true,
+    "domainUrl": "internal://loan-ledger",
+    "connectedEmail": "Modul Internal Aktif",
+    "connectedName": "Buku Besar Pinjaman Internal",
+    "connectedRole": "admin",
+    "lastSyncedAt": "2026-11-24T11:07:03.993Z",
+    "dashboard": {
+      "year": 2026,
+      "as_of": "2026-11-24",
+      "total_plafond": 23000000000,
+      "total_outstanding": 14320555547,
+      "beban_bunga_ytd": 1280901388,
+      "laba_bersih_ytd": -26678964121,
+      "saldo_kas": 6841591426,
+      "loan_composition": [
+        {
+          "bank_name": "Bank Mandiri (Persero) Tbk",
+          "outstanding": 6666666663
+        },
+        {
+          "bank_name": "Sindikasi BNI & BRI",
+          "outstanding": 4166666663
+        },
+        {
+          "bank_name": "PT Bank Central Asia Tbk (BCA)",
+          "outstanding": 3487222221
+        }
+      ],
+      "upcoming_installments": [
+        {
+          "loan_id": "loan-bca-002",
+          "bank_name": "PT Bank Central Asia Tbk (BCA)",
+          "installment_no": 30,
+          "due_date": "2026-12-01",
+          "amount": 525055274,
+          "status": "akan_datang"
+        },
+        {
+          "loan_id": "loan-syn-003",
+          "bank_name": "Sindikasi BNI & BRI",
+          "installment_no": 39,
+          "due_date": "2026-12-10",
+          "amount": 447916666,
+          "status": "akan_datang"
+        },
+        {
+          "loan_id": "loan-mdr-001",
+          "bank_name": "Bank Mandiri (Persero) Tbk",
+          "installment_no": 35,
+          "due_date": "2026-12-15",
+          "amount": 305021367,
+          "status": "akan_datang"
+        }
+      ],
+      "recent_journals": [
+        {
+          "id": "29cd75a7-da10-4f48-bde0-5aca7a53668a",
+          "voucher_no": "JV-2026-0123",
+          "date": "2026-11-05",
+          "description": "Penerimaan Sewa Gudang Regional (Pendapatan Lain-lain)",
+          "status": "posted",
+          "total": 25000000
+        },
+        {
+          "id": "f6267249-37fa-4167-8a8a-3508d6c180d5",
+          "voucher_no": "JV-2026-0122",
+          "date": "2026-11-17",
+          "description": "Pembayaran Pajak Penghasilan - November 2026",
+          "status": "posted",
+          "total": 82500000
+        },
+        {
+          "id": "c96e2abd-3155-44c9-b932-fd16d82e3640",
+          "voucher_no": "JV-2026-0121",
+          "date": "2026-11-17",
+          "description": "Pembayaran Beban Operasional & Utilitas Kantor - November 2026",
+          "status": "posted",
+          "total": 45000000
+        },
+        {
+          "id": "a103485d-8e61-469d-837e-2884e822ec12",
+          "voucher_no": "JV-2026-0120",
+          "date": "2026-11-17",
+          "description": "Pembayaran Gaji & Tunjangan Karyawan - November 2026",
+          "status": "posted",
+          "total": 175000000
+        },
+        {
+          "id": "12e06295-8ea1-4334-a96a-d7222ba00c47",
+          "voucher_no": "JV-2026-0119",
+          "date": "2026-11-15",
+          "description": "Pembayaran Vendor Material - November 2026",
+          "status": "posted",
+          "total": 600000000
+        }
+      ]
+    },
+    "loans": [
+      {
+        "bank_name": "Sindikasi BNI & BRI",
+        "loan_type": "Kredit Sindikasi Ekspansi Gudang Regional",
+        "agreement_no": "PK-SIN/2023/11",
+        "plafond": 8000000000,
+        "outstanding": 4166666663,
+        "interest_rate": 9,
+        "rate_type": "Fixed",
+        "tenor_months": 48,
+        "start_date": "2023-09-10",
+        "maturity_date": "2027-09-10",
+        "account_debt_code": "2-2003",
+        "account_debt_name": "Hutang Sindikasi BNI & BRI",
+        "status": "aktif",
+        "paid_installments": 38,
+        "id": "loan-syn-003"
+      },
+      {
+        "bank_name": "Bank Mandiri (Persero) Tbk",
+        "loan_type": "Kredit Investasi Mesin & Fasilitas Pabrik",
+        "agreement_no": "PK-001/DIR/2024",
+        "plafond": 10000000000,
+        "outstanding": 6666666663,
+        "interest_rate": 8.75,
+        "rate_type": "Fixed 3 Tahun, lalu Floating",
+        "tenor_months": 60,
+        "start_date": "2024-01-15",
+        "maturity_date": "2029-01-15",
+        "account_debt_code": "2-2001",
+        "account_debt_name": "Hutang Kredit Investasi - Bank Mandiri",
+        "status": "aktif",
+        "paid_installments": 34,
+        "id": "loan-mdr-001"
+      },
+      {
+        "bank_name": "PT Bank Central Asia Tbk (BCA)",
+        "loan_type": "Kredit Modal Kerja (KMK) Revolving",
+        "agreement_no": "PK-042/KMK/2024",
+        "plafond": 5000000000,
+        "outstanding": 3487222221,
+        "interest_rate": 9.25,
+        "rate_type": "Floating (Review Triwulan)",
+        "tenor_months": 36,
+        "start_date": "2024-06-01",
+        "maturity_date": "2027-06-01",
+        "account_debt_code": "2-2002",
+        "account_debt_name": "Hutang Kredit Modal Kerja (KMK) - BCA",
+        "status": "aktif",
+        "paid_installments": 29,
+        "id": "loan-bca-002"
+      }
+    ],
+    "budgets": [
+      {
+        "loan_id": "loan-mdr-001",
+        "bank_name": "Bank Mandiri (Persero) Tbk",
+        "year": 2026,
+        "quarter": 1,
+        "budget_principal": 500000001,
+        "budget_interest": 180359376,
+        "realized_principal": 500000001,
+        "realized_interest": 182291667
+      },
+      {
+        "loan_id": "loan-mdr-001",
+        "bank_name": "Bank Mandiri (Persero) Tbk",
+        "year": 2026,
+        "quarter": 2,
+        "budget_principal": 500000001,
+        "budget_interest": 185937501,
+        "realized_principal": 500000001,
+        "realized_interest": 171354167
+      },
+      {
+        "loan_id": "loan-mdr-001",
+        "bank_name": "Bank Mandiri (Persero) Tbk",
+        "year": 2026,
+        "quarter": 3,
+        "budget_principal": 500000001,
+        "budget_interest": 191515626,
+        "realized_principal": 500000001,
+        "realized_interest": 160416666
+      },
+      {
+        "loan_id": "loan-mdr-001",
+        "bank_name": "Bank Mandiri (Persero) Tbk",
+        "year": 2026,
+        "quarter": 4,
+        "budget_principal": 500000001,
+        "budget_interest": 197093751,
+        "realized_principal": 333333334,
+        "realized_interest": 100868056
+      },
+      {
+        "loan_id": "loan-bca-002",
+        "bank_name": "PT Bank Central Asia Tbk (BCA)",
+        "year": 2026,
+        "quarter": 1,
+        "budget_principal": 416666667,
+        "budget_interest": 89724999,
+        "realized_principal": 416666667,
+        "realized_interest": 89288194
+      },
+      {
+        "loan_id": "loan-bca-002",
+        "bank_name": "PT Bank Central Asia Tbk (BCA)",
+        "year": 2026,
+        "quarter": 2,
+        "budget_principal": 416666667,
+        "budget_interest": 92499999,
+        "realized_principal": 416666667,
+        "realized_interest": 79652778
+      },
+      {
+        "loan_id": "loan-bca-002",
+        "bank_name": "PT Bank Central Asia Tbk (BCA)",
+        "year": 2026,
+        "quarter": 3,
+        "budget_principal": 416666667,
+        "budget_interest": 95274999,
+        "realized_principal": 416666667,
+        "realized_interest": 70017361
+      },
+      {
+        "loan_id": "loan-bca-002",
+        "bank_name": "PT Bank Central Asia Tbk (BCA)",
+        "year": 2026,
+        "quarter": 4,
+        "budget_principal": 416666667,
+        "budget_interest": 98049999,
+        "realized_principal": 277777778,
+        "realized_interest": 41325232
+      },
+      {
+        "loan_id": "loan-syn-003",
+        "bank_name": "Sindikasi BNI & BRI",
+        "year": 2026,
+        "quarter": 1,
+        "budget_principal": 500000001,
+        "budget_interest": 130950000,
+        "realized_principal": 500000001,
+        "realized_interest": 131250000
+      },
+      {
+        "loan_id": "loan-syn-003",
+        "bank_name": "Sindikasi BNI & BRI",
+        "year": 2026,
+        "quarter": 2,
+        "budget_principal": 500000001,
+        "budget_interest": 135000000,
+        "realized_principal": 500000001,
+        "realized_interest": 120000000
+      },
+      {
+        "loan_id": "loan-syn-003",
+        "bank_name": "Sindikasi BNI & BRI",
+        "year": 2026,
+        "quarter": 3,
+        "budget_principal": 500000001,
+        "budget_interest": 139050000,
+        "realized_principal": 500000001,
+        "realized_interest": 108750000
+      },
+      {
+        "loan_id": "loan-syn-003",
+        "bank_name": "Sindikasi BNI & BRI",
+        "year": 2026,
+        "quarter": 4,
+        "budget_principal": 500000001,
+        "budget_interest": 143100000,
+        "realized_principal": 333333334,
+        "realized_interest": 66250000
+      }
+    ],
+    "accounts": [
+      {
+        "id": "466a5288-5618-43fc-8cc0-408909290609",
+        "code": "1-1001",
+        "name": "Kas Utama",
+        "type": "ASET",
+        "group": "Aset Lancar",
+        "normal_side": "debit",
+        "opening_balance": 380000000,
+        "cash_flow_category": "kas",
+        "kas_label": "",
+        "balance": 405000000
+      },
+      {
+        "id": "0ba19394-1d6e-4fd0-8ae2-7f3db504bcd2",
+        "code": "1-1002",
+        "name": "Bank BCA - Operasional",
+        "type": "ASET",
+        "group": "Aset Lancar",
+        "normal_side": "debit",
+        "opening_balance": 2150000000,
+        "cash_flow_category": "kas",
+        "kas_label": "",
+        "balance": 2236591426
+      },
+      {
+        "id": "9a4f0c5d-b746-4c5e-99ee-bc6a3aebafaa",
+        "code": "1-1003",
+        "name": "Bank Mandiri - Giro Escrow",
+        "type": "ASET",
+        "group": "Aset Lancar",
+        "normal_side": "debit",
+        "opening_balance": 3200000000,
+        "cash_flow_category": "kas",
+        "kas_label": "",
+        "balance": 4200000000
+      },
+      {
+        "id": "4974c1c3-6b5d-4ac3-bf1a-e47c04f84858",
+        "code": "1-1100",
+        "name": "Piutang Usaha Korporasi",
+        "type": "ASET",
+        "group": "Aset Lancar",
+        "normal_side": "debit",
+        "opening_balance": 4120000000,
+        "cash_flow_category": "operasi",
+        "kas_label": "Penerimaan Penjualan & Penagihan Piutang",
+        "balance": 4290000000
+      },
+      {
+        "id": "049a176b-c5b7-4257-8fca-8ab8a9437637",
+        "code": "1-1200",
+        "name": "Persediaan Material Proyek",
+        "type": "ASET",
+        "group": "Aset Lancar",
+        "normal_side": "debit",
+        "opening_balance": 1850000000,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Persediaan & Vendor",
+        "balance": 6250000000
+      },
+      {
+        "id": "71c97e2d-57d6-44aa-9b57-e7d8c94ab64f",
+        "code": "1-2001",
+        "name": "Peralatan & Mesin Produksi",
+        "type": "ASET",
+        "group": "Aset Tetap",
+        "normal_side": "debit",
+        "opening_balance": 15800000000,
+        "cash_flow_category": "investasi",
+        "kas_label": "Pembelian / Penghapusan Aset Tetap",
+        "balance": 15800000000
+      },
+      {
+        "id": "5a144383-135a-49c8-a7d6-df2d03fbefde",
+        "code": "1-2002",
+        "name": "Akumulasi Penyusutan Aset Tetap",
+        "type": "ASET",
+        "group": "Aset Tetap",
+        "normal_side": "kredit",
+        "opening_balance": 2500000000,
+        "cash_flow_category": "operasi",
+        "kas_label": "Penyusutan (non-kas)",
+        "balance": 2500000000
+      },
+      {
+        "id": "55acc37d-b81f-483b-9409-568f8fcc8949",
+        "code": "1-2100",
+        "name": "Bangunan & Gudang Regional",
+        "type": "ASET",
+        "group": "Aset Tetap",
+        "normal_side": "debit",
+        "opening_balance": 16135000000,
+        "cash_flow_category": "investasi",
+        "kas_label": "Pembelian / Penghapusan Aset Tetap",
+        "balance": 16135000000
+      },
+      {
+        "id": "3c27917e-3a01-430f-aedf-ce3572ace5b0",
+        "code": "2-1001",
+        "name": "Hutang Usaha (Vendor)",
+        "type": "LIABILITAS",
+        "group": "Liabilitas Jangka Pendek",
+        "normal_side": "kredit",
+        "opening_balance": 1850000000,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Persediaan & Vendor",
+        "balance": 2950000000
+      },
+      {
+        "id": "41e586e9-c749-42ae-be99-fb0e257cc838",
+        "code": "2-1002",
+        "name": "Hutang Bunga Bank Akrual",
+        "type": "LIABILITAS",
+        "group": "Liabilitas Jangka Pendek",
+        "normal_side": "kredit",
+        "opening_balance": 85000000,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Bunga & Biaya Pinjaman",
+        "balance": 85000000
+      },
+      {
+        "id": "97499a86-5e3b-4073-a98c-14f66accf00a",
+        "code": "2-1003",
+        "name": "Porsi Lancar Pinjaman Bank",
+        "type": "LIABILITAS",
+        "group": "Liabilitas Jangka Pendek",
+        "normal_side": "kredit",
+        "opening_balance": 1500000000,
+        "cash_flow_category": "pendanaan",
+        "kas_label": "Pinjaman Bank",
+        "balance": 1500000000
+      },
+      {
+        "id": "d9d3b02f-af5a-42cc-bc6c-53fdd7e527de",
+        "code": "2-2001",
+        "name": "Hutang Kredit Investasi - Bank Mandiri",
+        "type": "LIABILITAS",
+        "group": "Liabilitas Jangka Panjang",
+        "normal_side": "kredit",
+        "opening_balance": 8500000000,
+        "cash_flow_category": "pendanaan",
+        "kas_label": "Pinjaman Bank",
+        "balance": 6666666663
+      },
+      {
+        "id": "6613bdc4-d33f-4447-a646-3372ed333d88",
+        "code": "2-2002",
+        "name": "Hutang Kredit Modal Kerja (KMK) - BCA",
+        "type": "LIABILITAS",
+        "group": "Liabilitas Jangka Panjang",
+        "normal_side": "kredit",
+        "opening_balance": 4000000000,
+        "cash_flow_category": "pendanaan",
+        "kas_label": "Pinjaman Bank",
+        "balance": 3487222221
+      },
+      {
+        "id": "7bcd10d8-99e1-43ff-b7f6-6182283dbf90",
+        "code": "2-2003",
+        "name": "Hutang Sindikasi BNI & BRI",
+        "type": "LIABILITAS",
+        "group": "Liabilitas Jangka Panjang",
+        "normal_side": "kredit",
+        "opening_balance": 6000000000,
+        "cash_flow_category": "pendanaan",
+        "kas_label": "Pinjaman Bank",
+        "balance": 4166666663
+      },
+      {
+        "id": "b9d560a3-44c5-4509-aecb-1e529553d7aa",
+        "code": "3-1001",
+        "name": "Modal Disetor Pemegang Saham",
+        "type": "EKUITAS",
+        "group": "Ekuitas",
+        "normal_side": "kredit",
+        "opening_balance": 15000000000,
+        "cash_flow_category": "pendanaan",
+        "kas_label": "Setoran / Penarikan Modal",
+        "balance": 15000000000
+      },
+      {
+        "id": "8ee1637c-2bff-42cc-8477-c30c4cece4d0",
+        "code": "3-2001",
+        "name": "Laba Ditahan (Retained Earnings)",
+        "type": "EKUITAS",
+        "group": "Ekuitas",
+        "normal_side": "kredit",
+        "opening_balance": 4200000000,
+        "cash_flow_category": "operasi",
+        "kas_label": "Laba Ditahan (non-kas)",
+        "balance": 4200000000
+      },
+      {
+        "id": "0e7b5d0a-547f-41d5-96d5-1bbf065384df",
+        "code": "4-1001",
+        "name": "Pendapatan Penjualan Proyek",
+        "type": "PENDAPATAN",
+        "group": "Pendapatan Usaha",
+        "normal_side": "kredit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Penerimaan Penjualan & Penagihan Piutang",
+        "balance": 23800000000
+      },
+      {
+        "id": "b169703d-90f8-404b-9ee3-35a9fbb3cec5",
+        "code": "4-2001",
+        "name": "Pendapatan Lain-lain (Sewa Gudang)",
+        "type": "PENDAPATAN",
+        "group": "Pendapatan / (Beban) Lain-lain",
+        "normal_side": "kredit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Penerimaan Pendapatan Lain-lain",
+        "balance": 25000000
+      },
+      {
+        "id": "360bbb4c-9c6a-47db-be0f-af5a0209f917",
+        "code": "5-1001",
+        "name": "Beban Pokok Penjualan (HPP)",
+        "type": "BEBAN",
+        "group": "Beban Pokok Penjualan",
+        "normal_side": "debit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran HPP & Beban Usaha",
+        "balance": 10450000000
+      },
+      {
+        "id": "cc0040fd-ca69-4f28-9398-56fd5f4b1b6d",
+        "code": "6-1001",
+        "name": "Beban Gaji & Tunjangan Karyawan",
+        "type": "BEBAN",
+        "group": "Beban Operasional & Administrasi",
+        "normal_side": "debit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Beban Gaji & Operasional",
+        "balance": 1925000000
+      },
+      {
+        "id": "ab35c880-202f-4bd3-b7ea-e8e934f80dfb",
+        "code": "6-1002",
+        "name": "Beban Operasional & Utilitas Kantor",
+        "type": "BEBAN",
+        "group": "Beban Operasional & Administrasi",
+        "normal_side": "debit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Beban Gaji & Operasional",
+        "balance": 445000000
+      },
+      {
+        "id": "37479a7d-dba5-4b19-8143-51e587a8ff88",
+        "code": "6-2001",
+        "name": "Beban Bunga Pinjaman Bank Mandiri",
+        "type": "BEBAN",
+        "group": "Beban Bunga Pinjaman",
+        "normal_side": "debit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Bunga & Biaya Pinjaman",
+        "balance": 1041180556
+      },
+      {
+        "id": "d00f3c70-25b5-4e94-bc59-44cf33c4a2ec",
+        "code": "6-2002",
+        "name": "Beban Bunga KMK BCA",
+        "type": "BEBAN",
+        "group": "Beban Bunga Pinjaman",
+        "normal_side": "debit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Bunga & Biaya Pinjaman",
+        "balance": 280283565
+      },
+      {
+        "id": "c7381a15-9aef-4b17-bd09-2e35a7fd5d12",
+        "code": "6-2003",
+        "name": "Beban Provisi & Administrasi Kredit",
+        "type": "BEBAN",
+        "group": "Beban Bunga Pinjaman",
+        "normal_side": "debit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Bunga & Biaya Pinjaman",
+        "balance": 15000000
+      },
+      {
+        "id": "c6482246-8806-405c-a082-3fa2e1a7c94a",
+        "code": "7-1001",
+        "name": "Beban Pajak Penghasilan",
+        "type": "BEBAN",
+        "group": "Beban Pajak Penghasilan",
+        "normal_side": "debit",
+        "opening_balance": 0,
+        "cash_flow_category": "operasi",
+        "kas_label": "Pembayaran Pajak",
+        "balance": 907500000
+      }
+    ],
+    "syncHistory": [
+      {
+        "direction": "pull",
+        "username": "estimator",
+        "amount": 6841591426,
+        "summary": "Rekonsiliasi Internal Loan Ledger: Plafon Rp 23.000.000.000 · Outstanding Rp 14.320.555.547 · Kas Rp 6.841.591.426",
+        "id": "llsync-1795398676761-djdg",
+        "timestamp": "2026-11-23T01:51:16.761Z"
+      },
+      {
+        "direction": "pull",
+        "username": "estimator",
+        "amount": 6841591426,
+        "summary": "Rekonsiliasi Internal Loan Ledger: Plafon Rp 23.000.000.000 · Outstanding Rp 14.320.555.547 · Kas Rp 6.841.591.426",
+        "id": "llsync-1795052127640-q7fx",
+        "timestamp": "2026-11-19T01:35:27.640Z"
+      },
+      {
+        "direction": "pull",
+        "username": "estimator",
+        "amount": 6841591426,
+        "summary": "Rekonsiliasi Internal Loan Ledger: Plafon Rp 23.000.000.000 · Outstanding Rp 14.320.555.547 · Kas Rp 6.841.591.426",
+        "id": "llsync-1795052127319-lgld",
+        "timestamp": "2026-11-19T01:35:27.319Z"
+      }
+    ]
+  }
+}

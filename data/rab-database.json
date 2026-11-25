@@ -1,0 +1,2882 @@
+{
+  "unitPrices": [
+    {
+      "code": "MAT-001",
+      "name": "Semen Portland Komposit (Zak 50 kg)",
+      "category": "material",
+      "unit": "kg",
+      "basePrice": 1450,
+      "supplier": "PT Semen Indonesia Distributor",
+      "regionNote": "Basis Jawa & Sumatera Selatan",
+      "sectorTags": [
+        "construction",
+        "mining"
+      ],
+      "id": "up-mat-semen",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-06-01",
+          "price": 1380,
+          "note": "Harga Kontrak Q2"
+        },
+        {
+          "date": "2026-09-01",
+          "price": 1420,
+          "note": "Penyesuaian logistik BBM"
+        },
+        {
+          "date": "2026-11-10",
+          "price": 1450,
+          "note": "Update HSPK Q4"
+        }
+      ]
+    },
+    {
+      "code": "MAT-002",
+      "name": "Pasir Beton Cuci (Kadar Lumpur 3%)",
+      "category": "material",
+      "unit": "m3",
+      "basePrice": 315000,
+      "supplier": "Quarry Merapi / Lokal",
+      "regionNote": "Terkirim ke lokasi proyek",
+      "sectorTags": [
+        "construction"
+      ],
+      "id": "up-mat-pasir",
+      "updatedAt": "2026-11-08",
+      "priceHistory": [
+        {
+          "date": "2026-06-01",
+          "price": 295000,
+          "note": "Harga dasar quarry"
+        },
+        {
+          "date": "2026-11-08",
+          "price": 315000,
+          "note": "Update angkutan dump truck"
+        }
+      ]
+    },
+    {
+      "code": "MAT-003",
+      "name": "Batu Pecah / Agregat Kasar 2-3 cm",
+      "category": "material",
+      "unit": "m3",
+      "basePrice": 345000,
+      "supplier": "PT Batu Mulia Crusher",
+      "regionNote": "Grade A SNI",
+      "sectorTags": [
+        "construction",
+        "mining"
+      ],
+      "id": "up-mat-split",
+      "updatedAt": "2026-11-08",
+      "priceHistory": [
+        {
+          "date": "2026-07-15",
+          "price": 330000,
+          "note": "Harga Q3"
+        },
+        {
+          "date": "2026-11-08",
+          "price": 345000,
+          "note": "Update Q4"
+        }
+      ]
+    },
+    {
+      "code": "MAT-004",
+      "name": "Besi Beton Ulir BJTS 420B (D13 - D19)",
+      "category": "material",
+      "unit": "kg",
+      "basePrice": 14200,
+      "supplier": "PT Krakatau Steel Niaga",
+      "regionNote": "Sertifikat Mill Test SNI",
+      "sectorTags": [
+        "construction"
+      ],
+      "id": "up-mat-besi",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-05-01",
+          "price": 13600,
+          "note": "Kontrak awal"
+        },
+        {
+          "date": "2026-08-20",
+          "price": 14500,
+          "note": "Fluktuasi baja global"
+        },
+        {
+          "date": "2026-11-12",
+          "price": 14200,
+          "note": "Koreksi harga Q4"
+        }
+      ]
+    },
+    {
+      "code": "MAT-005",
+      "name": "Baja Profil WF / H-Beam SS400",
+      "category": "material",
+      "unit": "kg",
+      "basePrice": 18500,
+      "supplier": "PT Gunung Raja Paksi",
+      "regionNote": "Termasuk priming anti karat",
+      "sectorTags": [
+        "construction"
+      ],
+      "id": "up-mat-baja-wf",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-07-01",
+          "price": 17900,
+          "note": "Harga Q3"
+        },
+        {
+          "date": "2026-11-12",
+          "price": 18500,
+          "note": "Update Q4"
+        }
+      ]
+    },
+    {
+      "code": "MAT-006",
+      "name": "Multipleks Phenolic Film 18mm + Kayu Kaso",
+      "category": "material",
+      "unit": "m2",
+      "basePrice": 148000,
+      "supplier": "CV Timber Nusantara",
+      "regionNote": "Pemakaian berulang 3x siklus",
+      "sectorTags": [
+        "construction"
+      ],
+      "id": "up-mat-bekisting",
+      "updatedAt": "2026-11-02",
+      "priceHistory": [
+        {
+          "date": "2026-08-01",
+          "price": 142000,
+          "note": "Harga Q3"
+        },
+        {
+          "date": "2026-11-02",
+          "price": 148000,
+          "note": "Update Q4"
+        }
+      ]
+    },
+    {
+      "code": "MIN-001",
+      "name": "Solar Industri (HSD B35 Non-Subsidi)",
+      "category": "material",
+      "unit": "liter",
+      "basePrice": 16800,
+      "supplier": "PT Pertamina Patra Niaga",
+      "regionNote": "Franco site bunker tambang",
+      "sectorTags": [
+        "mining",
+        "construction"
+      ],
+      "id": "up-min-solar",
+      "updatedAt": "2026-11-15",
+      "priceHistory": [
+        {
+          "date": "2026-06-01",
+          "price": 15400,
+          "note": "Periode Juni"
+        },
+        {
+          "date": "2026-09-01",
+          "price": 16200,
+          "note": "Periode September"
+        },
+        {
+          "date": "2026-11-15",
+          "price": 16800,
+          "note": "Harga keekonomian Nov"
+        }
+      ]
+    },
+    {
+      "code": "MIN-002",
+      "name": "Bahan Peledak Ammonium Nitrate (ANFO)",
+      "category": "material",
+      "unit": "kg",
+      "basePrice": 24500,
+      "supplier": "PT Dahana (Persero)",
+      "regionNote": "Termasuk izin angkut gudang handak",
+      "sectorTags": [
+        "mining"
+      ],
+      "id": "up-min-anfo",
+      "updatedAt": "2026-11-05",
+      "priceHistory": [
+        {
+          "date": "2026-07-01",
+          "price": 23200,
+          "note": "Kontrak Q3"
+        },
+        {
+          "date": "2026-11-05",
+          "price": 24500,
+          "note": "Update Q4"
+        }
+      ]
+    },
+    {
+      "code": "MIN-003",
+      "name": "Detonator Nonel + Booster 400gr",
+      "category": "material",
+      "unit": "titik",
+      "basePrice": 165000,
+      "supplier": "PT MNK Blasting Supply",
+      "regionNote": "Standar lubang ledak 6-9m",
+      "sectorTags": [
+        "mining"
+      ],
+      "id": "up-min-detonator",
+      "updatedAt": "2026-11-05",
+      "priceHistory": [
+        {
+          "date": "2026-07-01",
+          "price": 158000,
+          "note": "Kontrak Q3"
+        },
+        {
+          "date": "2026-11-05",
+          "price": 165000,
+          "note": "Update Q4"
+        }
+      ]
+    },
+    {
+      "code": "MIN-004",
+      "name": "Kapur Tohor & Pupuk Reklamasi Tambang",
+      "category": "material",
+      "unit": "kg",
+      "basePrice": 3800,
+      "supplier": "CV Agro Reklamasi Borneo",
+      "regionNote": "Pengelolaan air asam tambang",
+      "sectorTags": [
+        "mining"
+      ],
+      "id": "up-min-kapur",
+      "updatedAt": "2026-10-28",
+      "priceHistory": [
+        {
+          "date": "2026-10-28",
+          "price": 3800,
+          "note": "Harga kontrak"
+        }
+      ]
+    },
+    {
+      "code": "UPH-001",
+      "name": "Pekerja Konstruksi / Helper Lapangan",
+      "category": "upah",
+      "unit": "OH",
+      "basePrice": 145000,
+      "supplier": "Standar Upah Regional (UMK + Tunjangan)",
+      "regionNote": "8 jam kerja/hari",
+      "sectorTags": [
+        "construction",
+        "mining"
+      ],
+      "id": "up-uph-pekerja",
+      "updatedAt": "2026-11-01",
+      "priceHistory": [
+        {
+          "date": "2026-01-01",
+          "price": 138000,
+          "note": "UMK Awal Tahun"
+        },
+        {
+          "date": "2026-11-01",
+          "price": 145000,
+          "note": "Penyesuaian lembur & BPJS"
+        }
+      ]
+    },
+    {
+      "code": "UPH-002",
+      "name": "Tukang Besi / Batu / Kayu Bersertifikat",
+      "category": "upah",
+      "unit": "OH",
+      "basePrice": 185000,
+      "supplier": "Standar SKK Konstruksi",
+      "regionNote": "8 jam kerja/hari",
+      "sectorTags": [
+        "construction"
+      ],
+      "id": "up-uph-tukang",
+      "updatedAt": "2026-11-01",
+      "priceHistory": [
+        {
+          "date": "2026-11-01",
+          "price": 185000,
+          "note": "Standar SKK"
+        }
+      ]
+    },
+    {
+      "code": "UPH-003",
+      "name": "Mandor / Pengawas Lapangan",
+      "category": "upah",
+      "unit": "OH",
+      "basePrice": 235000,
+      "supplier": "Standar Pengawasan Proyek",
+      "regionNote": "Termasuk sertifikasi K3",
+      "sectorTags": [
+        "construction",
+        "mining"
+      ],
+      "id": "up-uph-mandor",
+      "updatedAt": "2026-11-01",
+      "priceHistory": [
+        {
+          "date": "2026-11-01",
+          "price": 235000,
+          "note": "Standar Q4"
+        }
+      ]
+    },
+    {
+      "code": "UPH-004",
+      "name": "Operator Alat Berat Tambang (SIO Kelas A)",
+      "category": "upah",
+      "unit": "jam",
+      "basePrice": 78000,
+      "supplier": "Manpower Kontraktor Tambang",
+      "regionNote": "Termasuk tunjangan shift & insentif produksi",
+      "sectorTags": [
+        "mining",
+        "construction"
+      ],
+      "id": "up-uph-operator-mine",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-11-10",
+          "price": 78000,
+          "note": "Rate per jam kerja efektif"
+        }
+      ]
+    },
+    {
+      "code": "UPH-005",
+      "name": "Juru Ledak (KPP Madya) & Tim Survey Pit",
+      "category": "upah",
+      "unit": "OH",
+      "basePrice": 650000,
+      "supplier": "Tenaga Ahli Bersertifikat ESDM",
+      "regionNote": "Sertifikasi KPP Madya aktif",
+      "sectorTags": [
+        "mining"
+      ],
+      "id": "up-uph-blaster",
+      "updatedAt": "2026-11-01",
+      "priceHistory": [
+        {
+          "date": "2026-11-01",
+          "price": 650000,
+          "note": "Rate standar site"
+        }
+      ]
+    },
+    {
+      "code": "ALT-001",
+      "name": "Excavator Hydraulic 20 Ton (PC200 / CAT320) - Dry Lease",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 365000,
+      "supplier": "PT United Tractors Rental",
+      "regionNote": "Belum termasuk BBM & operator",
+      "sectorTags": [
+        "construction",
+        "mining"
+      ],
+      "id": "up-alt-exca20",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-06-01",
+          "price": 350000,
+          "note": "Kontrak awal"
+        },
+        {
+          "date": "2026-11-12",
+          "price": 365000,
+          "note": "Penyesuaian sparepart"
+        }
+      ]
+    },
+    {
+      "code": "ALT-002",
+      "name": "Excavator Mining Class 45 Ton (PC400 / ZX470) - Dry Lease",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 785000,
+      "supplier": "PT Trakindo / Heavy Fleet",
+      "regionNote": "Bucket 2.5 m3 · Belum termasuk BBM",
+      "sectorTags": [
+        "mining"
+      ],
+      "id": "up-alt-exca45",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-07-01",
+          "price": 760000,
+          "note": "Rate Q3"
+        },
+        {
+          "date": "2026-11-12",
+          "price": 785000,
+          "note": "Rate Q4"
+        }
+      ]
+    },
+    {
+      "code": "ALT-003",
+      "name": "Dump Truck Mining 30 Ton (10-Wheeler) - Dry Lease",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 390000,
+      "supplier": "PT Armada Tambang Mandiri",
+      "regionNote": "Kapasitas vessel 20 m3 · Belum BBM",
+      "sectorTags": [
+        "mining",
+        "construction"
+      ],
+      "id": "up-alt-dt30",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 390000,
+          "note": "Rate kontrak"
+        }
+      ]
+    },
+    {
+      "code": "ALT-004",
+      "name": "Bulldozer D85ESS / D6R + Ripper",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 540000,
+      "supplier": "PT Karya Alat Nusantara",
+      "regionNote": "Dry lease termasuk maintenance rutin",
+      "sectorTags": [
+        "mining",
+        "construction"
+      ],
+      "id": "up-alt-dozer",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 540000,
+          "note": "Rate kontrak"
+        }
+      ]
+    },
+    {
+      "code": "ALT-005",
+      "name": "Blast Hole Drilling Rig (CRD / Atlas Copco)",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 820000,
+      "supplier": "PT GeoDrill Indonesia",
+      "regionNote": "Termasuk drill bit & rod consumable",
+      "sectorTags": [
+        "mining"
+      ],
+      "id": "up-alt-drill",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-11-10",
+          "price": 820000,
+          "note": "Rate Q4"
+        }
+      ]
+    },
+    {
+      "code": "ALT-006",
+      "name": "Pompa Dewatering Multiflo MF-420 & Pipa HDPE",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 245000,
+      "supplier": "PT Weir Minerals Rental",
+      "regionNote": "Head 80m · Kapasitas 400 m3/jam",
+      "sectorTags": [
+        "mining",
+        "construction"
+      ],
+      "id": "up-alt-pump",
+      "updatedAt": "2026-11-05",
+      "priceHistory": [
+        {
+          "date": "2026-11-05",
+          "price": 245000,
+          "note": "Rate Q4"
+        }
+      ]
+    },
+    {
+      "code": "ALT-007",
+      "name": "Concrete Pump & Vibrator Set",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 410000,
+      "supplier": "PT Adhimix Precast",
+      "regionNote": "Boom 28m · Minimal 8 jam",
+      "sectorTags": [
+        "construction"
+      ],
+      "id": "up-alt-conpump",
+      "updatedAt": "2026-11-03",
+      "priceHistory": [
+        {
+          "date": "2026-11-03",
+          "price": 410000,
+          "note": "Rate Q4"
+        }
+      ]
+    },
+    {
+      "code": "PBJ-001",
+      "name": "Server Enterprise Rack 2U Dual Xeon (128GB RAM, 8TB NVMe)",
+      "category": "jasa",
+      "unit": "unit",
+      "basePrice": 148500000,
+      "supplier": "PT Mitra Integrasi Informatika",
+      "regionNote": "TKDN 28% · Garansi NBD 3 Tahun",
+      "sectorTags": [
+        "procurement"
+      ],
+      "id": "up-pbj-server",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-08-01",
+          "price": 142000000,
+          "note": "Kurs USD 15.600"
+        },
+        {
+          "date": "2026-11-14",
+          "price": 148500000,
+          "note": "Penyesuaian kurs & stok"
+        }
+      ]
+    },
+    {
+      "code": "PBJ-002",
+      "name": "Core Managed Switch 48-Port 10G SFP+ Redundant PSU",
+      "category": "jasa",
+      "unit": "unit",
+      "basePrice": 64200000,
+      "supplier": "PT Sistech Kharisma",
+      "regionNote": "Sertifikasi Resmi · Garansi 3 Tahun",
+      "sectorTags": [
+        "procurement"
+      ],
+      "id": "up-pbj-switch",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-11-14",
+          "price": 64200000,
+          "note": "E-Katalog LKPP Ref"
+        }
+      ]
+    },
+    {
+      "code": "PBJ-003",
+      "name": "Workstation Engineering & GIS Fleet Monitoring",
+      "category": "jasa",
+      "unit": "unit",
+      "basePrice": 38500000,
+      "supplier": "PT Berca Hardayaperkasa",
+      "regionNote": "TKDN 32% · Termasuk Dual Monitor 27\"",
+      "sectorTags": [
+        "procurement"
+      ],
+      "id": "up-pbj-workstation",
+      "updatedAt": "2026-11-11",
+      "priceHistory": [
+        {
+          "date": "2026-11-11",
+          "price": 38500000,
+          "note": "Harga LKPP"
+        }
+      ]
+    },
+    {
+      "code": "PBJ-004",
+      "name": "Kabel Fiber Optic Armored 12-Core Outdoor (Termasuk Splicing)",
+      "category": "jasa",
+      "unit": "meter",
+      "basePrice": 42500,
+      "supplier": "PT Voksel Electric Tbk",
+      "regionNote": "TKDN 54% · Standar Telkom/Pertambangan",
+      "sectorTags": [
+        "procurement",
+        "mining",
+        "construction"
+      ],
+      "id": "up-pbj-fiber",
+      "updatedAt": "2026-11-09",
+      "priceHistory": [
+        {
+          "date": "2026-11-09",
+          "price": 42500,
+          "note": "Harga pabrik"
+        }
+      ]
+    },
+    {
+      "code": "PBJ-005",
+      "name": "Lisensi Software Fleet & Telemetry Monitoring (Per Node/Tahun)",
+      "category": "jasa",
+      "unit": "lisensi",
+      "basePrice": 12800000,
+      "supplier": "PT Solusi Telemetri Nusantara",
+      "regionNote": "Subscription 12 bulan + patch",
+      "sectorTags": [
+        "procurement",
+        "mining"
+      ],
+      "id": "up-pbj-lisensi",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-11-10",
+          "price": 12800000,
+          "note": "Rate tahunan"
+        }
+      ]
+    },
+    {
+      "code": "PBJ-006",
+      "name": "Jasa Tenaga Ahli Network & System Integrator (Mandays)",
+      "category": "upah",
+      "unit": "OH",
+      "basePrice": 1850000,
+      "supplier": "Konsultan Sertifikasi CCNP / CISSP",
+      "regionNote": "On-site commissioning & UAT",
+      "sectorTags": [
+        "procurement"
+      ],
+      "id": "up-pbj-engineer",
+      "updatedAt": "2026-11-05",
+      "priceHistory": [
+        {
+          "date": "2026-11-05",
+          "price": 1850000,
+          "note": "Rate standar billing"
+        }
+      ]
+    },
+    {
+      "code": "JSA-001",
+      "name": "Paket Perlengkapan SMK3, APD & Rambu Keselamatan Proyek",
+      "category": "jasa",
+      "unit": "paket",
+      "basePrice": 28500000,
+      "supplier": "PT Safety First Indonesia",
+      "regionNote": "Standar Permen PUPR No. 10/2021",
+      "sectorTags": [
+        "construction",
+        "infrastructure",
+        "mining",
+        "epc_energy",
+        "procurement",
+        "maintenance"
+      ],
+      "id": "up-pbj-k3",
+      "updatedAt": "2026-11-01",
+      "priceHistory": [
+        {
+          "date": "2026-11-01",
+          "price": 28500000,
+          "note": "Paket standar 50 pekerja"
+        }
+      ]
+    },
+    {
+      "code": "INF-001",
+      "name": "Aspal Hotmix AC-WC (Asphalt Concrete Wearing Course)",
+      "category": "material",
+      "unit": "ton",
+      "basePrice": 1620000,
+      "supplier": "AMP PT Wijaya Karya Aspal",
+      "regionNote": "Termasuk penggelaran awal suhu 145°C",
+      "sectorTags": [
+        "infrastructure",
+        "construction"
+      ],
+      "id": "up-inf-aspal",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 1620000,
+          "note": "Harga AMP Q4"
+        }
+      ]
+    },
+    {
+      "code": "INF-002",
+      "name": "Lapis Pondasi Agregat Kelas A (Base Course)",
+      "category": "material",
+      "unit": "m3",
+      "basePrice": 385000,
+      "supplier": "Quarry & Batching Agregat SNI",
+      "regionNote": "CBR 90%",
+      "sectorTags": [
+        "infrastructure",
+        "mining"
+      ],
+      "id": "up-inf-lpa",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-11-10",
+          "price": 385000,
+          "note": "Harga kontrak"
+        }
+      ]
+    },
+    {
+      "code": "INF-003",
+      "name": "Asphalt Finisher + Tandem & Tire Roller Set",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 1450000,
+      "supplier": "PT Jasa Peralatan Jalan",
+      "regionNote": "Dry lease 1 set hampar & pemadatan",
+      "sectorTags": [
+        "infrastructure"
+      ],
+      "id": "up-inf-finisher",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-11-10",
+          "price": 1450000,
+          "note": "Rate sewa Q4"
+        }
+      ]
+    },
+    {
+      "code": "EPC-001",
+      "name": "Panel Kubikel Tegangan Menengah 20kV Incoming/Outgoing",
+      "category": "jasa",
+      "unit": "set",
+      "basePrice": 195000000,
+      "supplier": "PT Schneider Electric Indonesia",
+      "regionNote": "Standar SPLN / IEC 62271",
+      "sectorTags": [
+        "epc_energy",
+        "procurement"
+      ],
+      "id": "up-epc-kubikel",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-11-14",
+          "price": 195000000,
+          "note": "Penawaran resmi vendor"
+        }
+      ]
+    },
+    {
+      "code": "EPC-002",
+      "name": "Kabel Power N2XSY 20kV 3x150 mm2 (Armored XLPE)",
+      "category": "material",
+      "unit": "meter",
+      "basePrice": 1180000,
+      "supplier": "PT Supreme Cable Mfg (SUCACO)",
+      "regionNote": "TKDN 62%",
+      "sectorTags": [
+        "epc_energy",
+        "infrastructure"
+      ],
+      "id": "up-epc-kabelmv",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 1180000,
+          "note": "Rate tembaga LME Nov"
+        }
+      ]
+    },
+    {
+      "code": "ITD-001",
+      "name": "Tenaga Ahli Fullstack / Cloud Architect (Mandays)",
+      "category": "upah",
+      "unit": "OH",
+      "basePrice": 2450000,
+      "supplier": "Konsultan TI & Transformasi Digital",
+      "regionNote": "Billing rate standar enterprise",
+      "sectorTags": [
+        "it_digital",
+        "procurement"
+      ],
+      "id": "up-it-dev",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-11-10",
+          "price": 2450000,
+          "note": "Rate standar 2026"
+        }
+      ]
+    },
+    {
+      "code": "ITD-002",
+      "name": "Paket Infrastruktur Cloud HA, Backup & Security WAF (1 Tahun)",
+      "category": "jasa",
+      "unit": "paket",
+      "basePrice": 96000000,
+      "supplier": "Managed Cloud Provider Tier-3",
+      "regionNote": "Data Center Indonesia (SLA 99.95%)",
+      "sectorTags": [
+        "it_digital",
+        "procurement"
+      ],
+      "id": "up-it-cloud",
+      "updatedAt": "2026-11-10",
+      "priceHistory": [
+        {
+          "date": "2026-11-10",
+          "price": 96000000,
+          "note": "Langganan tahunan"
+        }
+      ]
+    },
+    {
+      "code": "MNT-001",
+      "name": "Paket Preventive Maintenance & Kalibrasi Sistem Mekanikal/Elektrikal",
+      "category": "jasa",
+      "unit": "kunjungan",
+      "basePrice": 18500000,
+      "supplier": "PT Teknisi Pemeliharaan Terpadu",
+      "regionNote": "Termasuk laporan uji fungsi & consumable",
+      "sectorTags": [
+        "maintenance",
+        "epc_energy"
+      ],
+      "id": "up-mnt-servis",
+      "updatedAt": "2026-11-08",
+      "priceHistory": [
+        {
+          "date": "2026-11-08",
+          "price": 18500000,
+          "note": "Tarif kontrak berkala"
+        }
+      ]
+    },
+    {
+      "code": "AGR-001",
+      "name": "Bibit Unggul Bersertifikat (Hortikultura / Perkebunan)",
+      "category": "material",
+      "unit": "batang",
+      "basePrice": 38000,
+      "supplier": "Balai Benih & Penangkar Resmi",
+      "regionNote": "Termasuk kemasan tray & karantina bibit",
+      "sectorTags": [
+        "agriculture"
+      ],
+      "id": "up-agr-bibit",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 38000,
+          "note": "Harga bibit bersertifikat"
+        }
+      ]
+    },
+    {
+      "code": "AGR-002",
+      "name": "Pupuk NPK Majemuk & Organik Granul (Zak 50 kg)",
+      "category": "material",
+      "unit": "zak",
+      "basePrice": 425000,
+      "supplier": "PT Agro Kimia Nusantara",
+      "regionNote": "Harga non-subsidi komersial gudang daerah",
+      "sectorTags": [
+        "agriculture"
+      ],
+      "id": "up-agr-pupuk",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 425000,
+          "note": "Update harga pupuk kuartal IV"
+        }
+      ]
+    },
+    {
+      "code": "AGR-003",
+      "name": "Paket Pipa HDPE & Drip Emitter Irigasi Tetes Presisi",
+      "category": "material",
+      "unit": "Ha",
+      "basePrice": 28500000,
+      "supplier": "PT Irigasi Tetes Indonesia",
+      "regionNote": "Termasuk selang drip lateral, filter disk & valve manifold",
+      "sectorTags": [
+        "agriculture",
+        "infrastructure"
+      ],
+      "id": "up-agr-irigasi",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 28500000,
+          "note": "Paket standar 1 hektar"
+        }
+      ]
+    },
+    {
+      "code": "AGR-004",
+      "name": "Sewa Traktor Roda 4 (85 HP) + Bajak Rotary & Operator",
+      "category": "alat",
+      "unit": "jam",
+      "basePrice": 460000,
+      "supplier": "Koperasi Alsintan & Kontraktor Lahan",
+      "regionNote": "Termasuk bahan bakar & operator lapangan",
+      "sectorTags": [
+        "agriculture"
+      ],
+      "id": "up-agr-traktor",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 460000,
+          "note": "Tarif sewa alsintan"
+        }
+      ]
+    },
+    {
+      "code": "AGR-005",
+      "name": "Tenaga Ahli Agronomi, Uji Tanah & Pendampingan Panen",
+      "category": "jasa",
+      "unit": "OH",
+      "basePrice": 950000,
+      "supplier": "Konsultan Agribisnis Terpadu",
+      "regionNote": "Supervisi pemupukan, proteksi hama & QC panen",
+      "sectorTags": [
+        "agriculture"
+      ],
+      "id": "up-agr-agronomi",
+      "updatedAt": "2026-11-12",
+      "priceHistory": [
+        {
+          "date": "2026-11-12",
+          "price": 950000,
+          "note": "Tarif tenaga ahli agronomi"
+        }
+      ]
+    },
+    {
+      "code": "EXM-001",
+      "name": "Ocean Freight Kontainer FCL 40ft High Cube (Port-to-Port)",
+      "category": "jasa",
+      "unit": "kontainer",
+      "basePrice": 34500000,
+      "supplier": "Global Shipping Line Alliance",
+      "regionNote": "Rute Intra-Asia / Tiongkok–Tanjung Priok incl. BAF/THC",
+      "sectorTags": [
+        "export_import",
+        "procurement"
+      ],
+      "id": "up-exim-kontainer",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-11-14",
+          "price": 34500000,
+          "note": "Tarif spot FCL 40ft HC"
+        }
+      ]
+    },
+    {
+      "code": "EXM-002",
+      "name": "Jasa Kepabeanan PPJK, Dokumen PEB/PIB, Karantina & Clearance",
+      "category": "jasa",
+      "unit": "dokumen",
+      "basePrice": 4850000,
+      "supplier": "PT Mitra Kepabeanan Indonesia (PPJK)",
+      "regionNote": "Penanganan dokumen kepabeanan, surveyor & SPPB/NPE",
+      "sectorTags": [
+        "export_import",
+        "procurement"
+      ],
+      "id": "up-exim-ppjk",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-11-14",
+          "price": 4850000,
+          "note": "Biaya jasa clearance standar"
+        }
+      ]
+    },
+    {
+      "code": "EXM-003",
+      "name": "Kemasan Ekspor Standar ISPM-15 (Pallet Kayu, Fumigasi & Wrap)",
+      "category": "material",
+      "unit": "pallet",
+      "basePrice": 780000,
+      "supplier": "PT Kemasan Logistik Ekspor",
+      "regionNote": "Termasuk sertifikat perlakuan panas/fumigasi ISPM-15",
+      "sectorTags": [
+        "export_import",
+        "procurement"
+      ],
+      "id": "up-exim-packing",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-11-14",
+          "price": 780000,
+          "note": "Harga pallet + fumigasi"
+        }
+      ]
+    },
+    {
+      "code": "EXM-004",
+      "name": "Jasa Trucking Trailer Head 40ft (Gudang ke Pelabuhan/CFS)",
+      "category": "alat",
+      "unit": "ritase",
+      "basePrice": 5200000,
+      "supplier": "PT Armada Kontainer Nusantara",
+      "regionNote": "Radius Jabodetabek–Tanjung Priok atau Gresik–Tanjung Perak",
+      "sectorTags": [
+        "export_import",
+        "procurement"
+      ],
+      "id": "up-exim-trucking",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-11-14",
+          "price": 5200000,
+          "note": "Tarif ritase trailer 40ft"
+        }
+      ]
+    },
+    {
+      "code": "EXM-005",
+      "name": "Asuransi Pengangkutan Kargo Laut/Udara (Marine Cargo All-Risk)",
+      "category": "jasa",
+      "unit": "polis",
+      "basePrice": 6500000,
+      "supplier": "Asuransi Kargo & Maritim Nasional",
+      "regionNote": "Polis pertanggungan Institute Cargo Clauses (A) per pengapalan",
+      "sectorTags": [
+        "export_import"
+      ],
+      "id": "up-exim-asuransi",
+      "updatedAt": "2026-11-14",
+      "priceHistory": [
+        {
+          "date": "2026-11-14",
+          "price": 6500000,
+          "note": "Premi polis kargo standar"
+        }
+      ]
+    },
+    {
+      "code": "PTN-001",
+      "name": "Bibit Ternak Sapi Bakalan / Perah Bersertifikat (Bobot ±300 kg)",
+      "category": "material",
+      "unit": "ekor",
+      "basePrice": 18500000,
+      "supplier": "Balai Pembibitan & Koperasi Ternak",
+      "regionNote": "Termasuk Surat Keterangan Kesehatan Hewan (SKKH)",
+      "sectorTags": [
+        "livestock"
+      ],
+      "id": "up-ptn-bakalan",
+      "updatedAt": "2026-11-15",
+      "priceHistory": [
+        {
+          "date": "2026-11-15",
+          "price": 18500000,
+          "note": "Harga sapi bakalan siap penggemukan"
+        }
+      ]
+    },
+    {
+      "code": "PTN-002",
+      "name": "Pakan Konsentrat Tinggi Protein & Premix Mineral (Karung 50 kg)",
+      "category": "material",
+      "unit": "sak",
+      "basePrice": 340000,
+      "supplier": "PT Pakan Ternak Nusantara",
+      "regionNote": "PK minimal 16% TDN 70% kemasan zak 50 kg",
+      "sectorTags": [
+        "livestock"
+      ],
+      "id": "up-ptn-pakan",
+      "updatedAt": "2026-11-15",
+      "priceHistory": [
+        {
+          "date": "2026-11-15",
+          "price": 340000,
+          "note": "Harga pabrik wilayah Jawa Tengah"
+        }
+      ]
+    },
+    {
+      "code": "PTN-003",
+      "name": "Paket Material Kandang Koloni Baja Ringan, Atap & Palungan Pakan",
+      "category": "material",
+      "unit": "m2",
+      "basePrice": 1450000,
+      "supplier": "PT Konstruksi Agritech Ternak",
+      "regionNote": "Termasuk lantai karet (rubber mat) & instalasi minum otomatis",
+      "sectorTags": [
+        "livestock",
+        "construction"
+      ],
+      "id": "up-ptn-kandang",
+      "updatedAt": "2026-11-15",
+      "priceHistory": [
+        {
+          "date": "2026-11-15",
+          "price": 1450000,
+          "note": "Paket material kandang standar per m2"
+        }
+      ]
+    },
+    {
+      "code": "PTN-004",
+      "name": "Paket Vaksinasi PMK/LSD, Obat Cacing & Vitamin Ternak (Per Siklus)",
+      "category": "material",
+      "unit": "paket",
+      "basePrice": 285000,
+      "supplier": "Distributor Obat & Medis Veteriner",
+      "regionNote": "Dosis lengkap 1 ekor untuk 1 siklus pemeliharaan",
+      "sectorTags": [
+        "livestock"
+      ],
+      "id": "up-ptn-vaksin",
+      "updatedAt": "2026-11-15",
+      "priceHistory": [
+        {
+          "date": "2026-11-15",
+          "price": 285000,
+          "note": "Paket obat & vaksinasi standar"
+        }
+      ]
+    },
+    {
+      "code": "PTN-005",
+      "name": "Jasa Dokter Hewan, Paramedis Veteriner & Audit Biosekuriti",
+      "category": "jasa",
+      "unit": "kunjungan",
+      "basePrice": 2400000,
+      "supplier": "Klinik & Konsultan Veteriner Terpadu",
+      "regionNote": "Pemeriksaan berkala, inseminasi buatan & biosekuriti kandang",
+      "sectorTags": [
+        "livestock"
+      ],
+      "id": "up-ptn-dokter",
+      "updatedAt": "2026-11-15",
+      "priceHistory": [
+        {
+          "date": "2026-11-15",
+          "price": 2400000,
+          "note": "Tarif kunjungan tim dokter hewan"
+        }
+      ]
+    }
+  ],
+  "ahspRecipes": [
+    {
+      "code": "AHSP-K.01",
+      "name": "Pengecoran Beton Mutu f'c 26.4 MPa (K-300) Site Mix & Pump",
+      "sector": "construction",
+      "outputUnit": "m3",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-mat-semen",
+          "coefficient": 413
+        },
+        {
+          "unitPriceId": "up-mat-pasir",
+          "coefficient": 0.486
+        },
+        {
+          "unitPriceId": "up-mat-split",
+          "coefficient": 0.77
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 1.65
+        },
+        {
+          "unitPriceId": "up-uph-tukang",
+          "coefficient": 0.275
+        },
+        {
+          "unitPriceId": "up-uph-mandor",
+          "coefficient": 0.083
+        },
+        {
+          "unitPriceId": "up-alt-conpump",
+          "coefficient": 0.15
+        }
+      ],
+      "notes": "Mengacu SNI 7394:2008 & Permen PUPR AHSP Bidang Cipta Karya",
+      "id": "ahsp-con-beton-k300"
+    },
+    {
+      "code": "AHSP-K.02",
+      "name": "Pembesian Beton Ulir BJTS 420B (Termasuk Kawat & Fabrikasi)",
+      "sector": "construction",
+      "outputUnit": "kg",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-mat-besi",
+          "coefficient": 1.05
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 0.007
+        },
+        {
+          "unitPriceId": "up-uph-tukang",
+          "coefficient": 0.007
+        },
+        {
+          "unitPriceId": "up-uph-mandor",
+          "coefficient": 0.0004
+        }
+      ],
+      "notes": "Perhitungan per 1 kg besi terpasang termasuk waste faktor 5%",
+      "id": "ahsp-con-pembesian"
+    },
+    {
+      "code": "AHSP-K.03",
+      "name": "Pemasangan & Pembongkaran Bekisting Struktur (3x Pakai)",
+      "sector": "construction",
+      "outputUnit": "m2",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-mat-bekisting",
+          "coefficient": 0.45
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 0.52
+        },
+        {
+          "unitPriceId": "up-uph-tukang",
+          "coefficient": 0.26
+        },
+        {
+          "unitPriceId": "up-uph-mandor",
+          "coefficient": 0.026
+        }
+      ],
+      "notes": "Menggunakan phenolic film 18mm untuk hasil permukaan ekspos",
+      "id": "ahsp-con-bekisting"
+    },
+    {
+      "code": "AHSP-K.04",
+      "name": "Galian Tanah Pondasi Mekanis Excavator 20T + Perapihan",
+      "sector": "construction",
+      "outputUnit": "m3",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-alt-exca20",
+          "coefficient": 0.024
+        },
+        {
+          "unitPriceId": "up-min-solar",
+          "coefficient": 0.45
+        },
+        {
+          "unitPriceId": "up-uph-operator-mine",
+          "coefficient": 0.024
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 0.05
+        }
+      ],
+      "notes": "Produktivitas excavator 45 m3/jam + konsumsi solar 18 L/jam",
+      "id": "ahsp-con-galian"
+    },
+    {
+      "code": "AHSP-K.05",
+      "name": "Fabrikasi & Erection Rangka Baja WF/H-Beam Workshop",
+      "sector": "construction",
+      "outputUnit": "kg",
+      "overheadPercent": 12,
+      "components": [
+        {
+          "unitPriceId": "up-mat-baja-wf",
+          "coefficient": 1.04
+        },
+        {
+          "unitPriceId": "up-uph-tukang",
+          "coefficient": 0.025
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 0.02
+        },
+        {
+          "unitPriceId": "up-uph-mandor",
+          "coefficient": 0.003
+        }
+      ],
+      "notes": "Termasuk penyambungan baut mutu tinggi dan pengecatan dasar",
+      "id": "ahsp-con-baja"
+    },
+    {
+      "code": "AHSP-M.01",
+      "name": "Land Clearing, Grubbing & Pengupasan Topsoil (Dozer D85ESS)",
+      "sector": "mining",
+      "outputUnit": "Ha",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-alt-dozer",
+          "coefficient": 16
+        },
+        {
+          "unitPriceId": "up-min-solar",
+          "coefficient": 512
+        },
+        {
+          "unitPriceId": "up-uph-operator-mine",
+          "coefficient": 16
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 2
+        }
+      ],
+      "notes": "Produktivitas D85ESS 16 jam/Ha · BBM 32 L/jam",
+      "id": "ahsp-min-clearing"
+    },
+    {
+      "code": "AHSP-M.02",
+      "name": "Drilling & Blasting Material Keras Overburden (Powder Factor 0.28 kg/BCM)",
+      "sector": "mining",
+      "outputUnit": "BCM",
+      "overheadPercent": 12,
+      "components": [
+        {
+          "unitPriceId": "up-min-anfo",
+          "coefficient": 0.28
+        },
+        {
+          "unitPriceId": "up-min-detonator",
+          "coefficient": 0.0035
+        },
+        {
+          "unitPriceId": "up-alt-drill",
+          "coefficient": 0.0045
+        },
+        {
+          "unitPriceId": "up-min-solar",
+          "coefficient": 0.14
+        },
+        {
+          "unitPriceId": "up-uph-blaster",
+          "coefficient": 0.0012
+        }
+      ],
+      "notes": "Pola lubang 6x6m kedalaman 8m (288 BCM/lubang) · ANFO + Nonel + Rig",
+      "id": "ahsp-min-blasting"
+    },
+    {
+      "code": "AHSP-M.03",
+      "name": "Pengupasan & Pengangkutan Overburden (Excavator 45T + DT 30T, Jarak 1.8 km)",
+      "sector": "mining",
+      "outputUnit": "BCM",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-alt-exca45",
+          "coefficient": 0.0042
+        },
+        {
+          "unitPriceId": "up-alt-dt30",
+          "coefficient": 0.0165
+        },
+        {
+          "unitPriceId": "up-alt-dozer",
+          "coefficient": 0.0015
+        },
+        {
+          "unitPriceId": "up-min-solar",
+          "coefficient": 0.74
+        },
+        {
+          "unitPriceId": "up-uph-operator-mine",
+          "coefficient": 0.022
+        }
+      ],
+      "notes": "Prod. PC400 = 260 BCM/jam, fleet 4 unit DT 30T · Total solar 0.72 L/BCM",
+      "id": "ahsp-min-ob-strip"
+    },
+    {
+      "code": "AHSP-M.04",
+      "name": "Coal Getting & Hauling ke ROM Stockpile (Jarak 6.5 km)",
+      "sector": "mining",
+      "outputUnit": "Ton",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-alt-exca20",
+          "coefficient": 0.0045
+        },
+        {
+          "unitPriceId": "up-alt-dt30",
+          "coefficient": 0.021
+        },
+        {
+          "unitPriceId": "up-min-solar",
+          "coefficient": 0.85
+        },
+        {
+          "unitPriceId": "up-uph-operator-mine",
+          "coefficient": 0.025
+        }
+      ],
+      "notes": "Excavator 20T cleaning + Dump Truck 30T hauling · Solar 0.85 L/Ton",
+      "id": "ahsp-min-coal-haul"
+    },
+    {
+      "code": "AHSP-P.01",
+      "name": "Instalasi, Integrasi & Commissioning 1 Unit Server Rack & Switch Core",
+      "sector": "procurement",
+      "outputUnit": "paket",
+      "overheadPercent": 8,
+      "components": [
+        {
+          "unitPriceId": "up-pbj-engineer",
+          "coefficient": 4
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 2
+        },
+        {
+          "unitPriceId": "up-pbj-fiber",
+          "coefficient": 35
+        }
+      ],
+      "notes": "Mencakup konfigurasi VLAN, virtualisasi, failover test & dokumentasi UAT",
+      "id": "ahsp-pbj-rack-install"
+    },
+    {
+      "code": "AHSP-I.01",
+      "name": "Penghamparan & Pemadatan Lapis Aus Aspal Hotmix AC-WC (Tebal 5 cm)",
+      "sector": "infrastructure",
+      "outputUnit": "m2",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-inf-aspal",
+          "coefficient": 0.115
+        },
+        {
+          "unitPriceId": "up-inf-finisher",
+          "coefficient": 0.008
+        },
+        {
+          "unitPriceId": "up-min-solar",
+          "coefficient": 0.4
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 0.04
+        },
+        {
+          "unitPriceId": "up-uph-mandor",
+          "coefficient": 0.008
+        }
+      ],
+      "notes": "Kebutuhan aspal 0.115 ton/m2 + Finisher & Roller Set",
+      "id": "ahsp-inf-hotmix"
+    },
+    {
+      "code": "AHSP-E.01",
+      "name": "Galian Trenching, Penarikan & Terminasi Kabel MV 20kV (Per Meter)",
+      "sector": "epc_energy",
+      "outputUnit": "meter",
+      "overheadPercent": 12,
+      "components": [
+        {
+          "unitPriceId": "up-epc-kabelmv",
+          "coefficient": 1.03
+        },
+        {
+          "unitPriceId": "up-mat-pasir",
+          "coefficient": 0.18
+        },
+        {
+          "unitPriceId": "up-uph-tukang",
+          "coefficient": 0.25
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 0.4
+        }
+      ],
+      "notes": "Termasuk pasir urug, batu pengaman & pengujian megger/hipot",
+      "id": "ahsp-epc-kabel"
+    },
+    {
+      "code": "AHSP-T.01",
+      "name": "Pengembangan, Integrasi API & UAT 1 Modul Aplikasi Enterprise",
+      "sector": "it_digital",
+      "outputUnit": "modul",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-it-dev",
+          "coefficient": 12
+        },
+        {
+          "unitPriceId": "up-pbj-engineer",
+          "coefficient": 4
+        }
+      ],
+      "notes": "Estimasi 12 mandays engineering + 4 mandays integrasi jaringan/security",
+      "id": "ahsp-it-modul"
+    },
+    {
+      "code": "AHSP-O.01",
+      "name": "Paket Pemeliharaan Preventif & Inspeksi Berkala Fasilitas (Per Siklus)",
+      "sector": "maintenance",
+      "outputUnit": "siklus",
+      "overheadPercent": 8,
+      "components": [
+        {
+          "unitPriceId": "up-mnt-servis",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-uph-tukang",
+          "coefficient": 4
+        },
+        {
+          "unitPriceId": "up-uph-mandor",
+          "coefficient": 1
+        }
+      ],
+      "notes": "Mencakup kunjungan tim teknis bersertifikat dan tenaga pendukung",
+      "id": "ahsp-mnt-overhaul"
+    },
+    {
+      "code": "AHSP-G.01",
+      "name": "Pengolahan Lahan Mekanis, Pemupukan Dasar & Bedengan (Per Hektar)",
+      "sector": "agriculture",
+      "outputUnit": "Ha",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-agr-traktor",
+          "coefficient": 14
+        },
+        {
+          "unitPriceId": "up-agr-pupuk",
+          "coefficient": 12
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 20
+        },
+        {
+          "unitPriceId": "up-uph-mandor",
+          "coefficient": 2
+        }
+      ],
+      "notes": "Standar pengolahan lahan hortikultura intensif per 1 hektar",
+      "id": "ahsp-agr-olah"
+    },
+    {
+      "code": "AHSP-G.02",
+      "name": "Penanaman Bibit Unggul & Instalasi Irigasi Tetes Presisi (Per Hektar)",
+      "sector": "agriculture",
+      "outputUnit": "Ha",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-agr-bibit",
+          "coefficient": 450
+        },
+        {
+          "unitPriceId": "up-agr-irigasi",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 18
+        },
+        {
+          "unitPriceId": "up-agr-agronomi",
+          "coefficient": 3
+        }
+      ],
+      "notes": "Mencakup pemasangan jaringan irigasi tetes, penanaman & supervisi agronomi",
+      "id": "ahsp-agr-tanam"
+    },
+    {
+      "code": "AHSP-X.01",
+      "name": "Paket Pengiriman Kontainer Ekspor/Impor FCL 40ft Door-to-Port Lengkap",
+      "sector": "export_import",
+      "outputUnit": "kontainer",
+      "overheadPercent": 8,
+      "components": [
+        {
+          "unitPriceId": "up-exim-kontainer",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-exim-trucking",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-exim-ppjk",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-exim-packing",
+          "coefficient": 20
+        },
+        {
+          "unitPriceId": "up-exim-asuransi",
+          "coefficient": 1
+        }
+      ],
+      "notes": "Termasuk kemasan pallet ISPM-15 (20 pallet), trucking 40ft, PPJK, ocean freight & asuransi",
+      "id": "ahsp-exim-shipment"
+    },
+    {
+      "code": "AHSP-N.01",
+      "name": "Pembangunan & Perlengkapan Kandang Biosekuriti Terpadu (Per m2)",
+      "sector": "livestock",
+      "outputUnit": "m2",
+      "overheadPercent": 10,
+      "components": [
+        {
+          "unitPriceId": "up-ptn-kandang",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-mat-semen",
+          "coefficient": 15
+        },
+        {
+          "unitPriceId": "up-uph-tukang",
+          "coefficient": 0.35
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 0.6
+        }
+      ],
+      "notes": "Mencakup struktur kandang baja ringan, lantai cor/rubber mat & upah pasang",
+      "id": "ahsp-ptn-kandang"
+    },
+    {
+      "code": "AHSP-N.02",
+      "name": "Paket Pengadaan & Pemeliharaan 1 Ekor Ternak (Bibit, Pakan & Vaksin)",
+      "sector": "livestock",
+      "outputUnit": "ekor",
+      "overheadPercent": 8,
+      "components": [
+        {
+          "unitPriceId": "up-ptn-bakalan",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-ptn-pakan",
+          "coefficient": 14
+        },
+        {
+          "unitPriceId": "up-ptn-vaksin",
+          "coefficient": 1
+        },
+        {
+          "unitPriceId": "up-uph-pekerja",
+          "coefficient": 4
+        }
+      ],
+      "notes": "Estimasi 1 ekor bakalan, 14 sak pakan konsentrat (4 bulan), vaksinasi & tenaga kandang",
+      "id": "ahsp-ptn-pemeliharaan"
+    }
+  ],
+  "projects": [
+    {
+      "code": "PRJ-KNS-2026-01",
+      "name": "Pembangunan Gedung Workshop Alat Berat & Gudang Suku Cadang",
+      "sector": "construction",
+      "client": "PT Kalimantan Prima Energi",
+      "location": "Balikpapan, Kalimantan Timur",
+      "regionalIndex": 1.12,
+      "taxPercent": 11,
+      "defaultOverheadPercent": 10,
+      "status": "Berjalan",
+      "startDate": "2026-06-01",
+      "endDate": "2027-01-31",
+      "divisions": [
+        {
+          "id": "div-k-1",
+          "code": "DIV-I",
+          "name": "Pekerjaan Persiapan, Mobilisasi & SMK3",
+          "items": [
+            {
+              "id": "item-k-101",
+              "code": "1.1",
+              "description": "Pengukuran, Pembersihan Lahan & Bowplank Bangunan",
+              "unit": "ls",
+              "volume": 1,
+              "sourceType": "custom",
+              "customUnitPrice": 85000000,
+              "categoryOverride": "jasa",
+              "overheadPercent": 0,
+              "actualCost": 84200000,
+              "physicalProgress": 100,
+              "notes": "Selesai sesuai jadwal awal"
+            },
+            {
+              "id": "item-k-102",
+              "code": "1.2",
+              "description": "Penerapan Sistem Manajemen Keselamatan Konstruksi (SMK3) & APD",
+              "unit": "paket",
+              "volume": 4,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-k3",
+              "overheadPercent": 5,
+              "actualCost": 98500000,
+              "physicalProgress": 80,
+              "notes": "4 batch pengadaan perlengkapan K3 & rambu proyek"
+            }
+          ]
+        },
+        {
+          "id": "div-k-2",
+          "code": "DIV-II",
+          "name": "Pekerjaan Tanah & Pondasi",
+          "items": [
+            {
+              "id": "item-k-201",
+              "code": "2.1",
+              "description": "Galian Tanah Pondasi Footplate & Tie Beam (Mekanis Excavator)",
+              "unit": "m3",
+              "volume": 1450,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-con-galian",
+              "overheadPercent": 0,
+              "actualCost": 52800000,
+              "physicalProgress": 100
+            },
+            {
+              "id": "item-k-202",
+              "code": "2.2",
+              "description": "Pengecoran Beton Pilecap & Sloof Mutu K-300",
+              "unit": "m3",
+              "volume": 420,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-con-beton-k300",
+              "overheadPercent": 0,
+              "actualCost": 785000000,
+              "physicalProgress": 92
+            },
+            {
+              "id": "item-k-203",
+              "code": "2.3",
+              "description": "Pembesian Pondasi & Tie Beam Baja Ulir BJTS 420B",
+              "unit": "kg",
+              "volume": 58400,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-con-pembesian",
+              "overheadPercent": 0,
+              "actualCost": 1015000000,
+              "physicalProgress": 95
+            }
+          ]
+        },
+        {
+          "id": "div-k-3",
+          "code": "DIV-III",
+          "name": "Pekerjaan Struktur Atas (Beton & Rangka Baja)",
+          "items": [
+            {
+              "id": "item-k-301",
+              "code": "3.1",
+              "description": "Bekisting Kolom Pedestal & Lantai Kerja (Phenolic Film 18mm)",
+              "unit": "m2",
+              "volume": 1680,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-con-bekisting",
+              "overheadPercent": 0,
+              "actualCost": 268000000,
+              "physicalProgress": 75
+            },
+            {
+              "id": "item-k-302",
+              "code": "3.2",
+              "description": "Pengecoran Pelat Lantai Workshop Heavy Duty K-300",
+              "unit": "m3",
+              "volume": 680,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-con-beton-k300",
+              "overheadPercent": 0,
+              "actualCost": 890000000,
+              "physicalProgress": 60
+            },
+            {
+              "id": "item-k-303",
+              "code": "3.3",
+              "description": "Fabrikasi & Erection Rangka Baja Portal WF 400 & Gable Crane",
+              "unit": "kg",
+              "volume": 142000,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-con-baja",
+              "overheadPercent": 0,
+              "actualCost": 2180000000,
+              "physicalProgress": 55,
+              "notes": "Kenaikan harga pengelasan lapangan diawasi ketat"
+            }
+          ]
+        },
+        {
+          "id": "div-k-4",
+          "code": "DIV-IV",
+          "name": "Pekerjaan Arsitektur, MEP & Utilitas",
+          "items": [
+            {
+              "id": "item-k-401",
+              "code": "4.1",
+              "description": "Penutup Atap Zincalume 0.45mm, Cladding & Insulasi",
+              "unit": "m2",
+              "volume": 3200,
+              "sourceType": "custom",
+              "customUnitPrice": 285000,
+              "categoryOverride": "material",
+              "overheadPercent": 8,
+              "actualCost": 215000000,
+              "physicalProgress": 20
+            },
+            {
+              "id": "item-k-402",
+              "code": "4.2",
+              "description": "Instalasi Kelistrikan Industri, Panel LVMDP & Penerangan LED Highbay",
+              "unit": "ls",
+              "volume": 1,
+              "sourceType": "custom",
+              "customUnitPrice": 640000000,
+              "categoryOverride": "jasa",
+              "overheadPercent": 5,
+              "actualCost": 145000000,
+              "physicalProgress": 25
+            },
+            {
+              "id": "item-k-403",
+              "code": "4.3",
+              "description": "Jaringan Kabel Fiber Optic & Backbone Kontrol Workshop",
+              "unit": "meter",
+              "volume": 1200,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-fiber",
+              "overheadPercent": 10,
+              "actualCost": 18500000,
+              "physicalProgress": 30
+            }
+          ]
+        }
+      ],
+      "sCurve": [
+        {
+          "id": "sc-k1",
+          "periodLabel": "Jun 26",
+          "plannedPercent": 8,
+          "earnedPercent": 7.5,
+          "actualCost": 580000000
+        },
+        {
+          "id": "sc-k2",
+          "periodLabel": "Jul 26",
+          "plannedPercent": 18,
+          "earnedPercent": 17.2,
+          "actualCost": 1360000000
+        },
+        {
+          "id": "sc-k3",
+          "periodLabel": "Agu 26",
+          "plannedPercent": 32,
+          "earnedPercent": 30.8,
+          "actualCost": 2490000000
+        },
+        {
+          "id": "sc-k4",
+          "periodLabel": "Sep 26",
+          "plannedPercent": 48,
+          "earnedPercent": 46.5,
+          "actualCost": 3780000000
+        },
+        {
+          "id": "sc-k5",
+          "periodLabel": "Okt 26",
+          "plannedPercent": 64,
+          "earnedPercent": 58,
+          "actualCost": 4810000000
+        },
+        {
+          "id": "sc-k6",
+          "periodLabel": "Nov 26",
+          "plannedPercent": 78,
+          "earnedPercent": 59.2,
+          "actualCost": 5752000000
+        },
+        {
+          "id": "sc-k7",
+          "periodLabel": "Des 26",
+          "plannedPercent": 91,
+          "earnedPercent": 0,
+          "actualCost": 0
+        },
+        {
+          "id": "sc-k8",
+          "periodLabel": "Jan 27",
+          "plannedPercent": 100,
+          "earnedPercent": 0,
+          "actualCost": 0
+        }
+      ],
+      "estimatorApproval": {
+        "status": "approved",
+        "approvedByUserId": "usr-est-01",
+        "approvedByUsername": "estimator",
+        "approvedByName": "Senior Cost Estimator",
+        "approvedByRole": "Estimator",
+        "approvedAt": "2026-11-24T01:20:28.551Z",
+        "itemCount": 11,
+        "divisionCount": 4,
+        "note": "Verifikasi RBAC OK"
+      },
+      "documents": [],
+      "id": "proj-konstruksi-01",
+      "updatedAt": "2026-11-24"
+    },
+    {
+      "code": "PRJ-MIN-2026-04",
+      "name": "Operasional Pengupasan Overburden & Coal Hauling Pit Selatan Blok B",
+      "sector": "mining",
+      "client": "PT Borneo Coal Resources Tbk",
+      "location": "Kutai Kartanegara, Kalimantan Timur",
+      "regionalIndex": 1.15,
+      "taxPercent": 11,
+      "defaultOverheadPercent": 10,
+      "status": "Berjalan",
+      "startDate": "2026-07-01",
+      "endDate": "2026-12-31",
+      "divisions": [
+        {
+          "id": "div-m-1",
+          "code": "DIV-A",
+          "name": "Land Clearing, Topsoil & Persiapan Pit",
+          "items": [
+            {
+              "id": "item-m-101",
+              "code": "A.1",
+              "description": "Pembersihan Lahan Hutan Sekunder & Pengupasan Topsoil (Dozer D85)",
+              "unit": "Ha",
+              "volume": 42,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-min-clearing",
+              "overheadPercent": 0,
+              "actualCost": 920000000,
+              "physicalProgress": 95
+            },
+            {
+              "id": "item-m-102",
+              "code": "A.2",
+              "description": "Mobilisasi Fleet Alat Berat & Paket K3 Tambang (Minerba)",
+              "unit": "paket",
+              "volume": 6,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-k3",
+              "overheadPercent": 5,
+              "actualCost": 205000000,
+              "physicalProgress": 100
+            }
+          ]
+        },
+        {
+          "id": "div-m-2",
+          "code": "DIV-B",
+          "name": "Drilling & Blasting Material Keras (Sandstone)",
+          "items": [
+            {
+              "id": "item-m-201",
+              "code": "B.1",
+              "description": "Pengeboran & Peledakan Lapisan Keras Overburden (35% Volume Pit)",
+              "unit": "BCM",
+              "volume": 185000,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-min-blasting",
+              "overheadPercent": 0,
+              "actualCost": 2540000000,
+              "physicalProgress": 68,
+              "notes": "Konsumsi ANFO naik 4% pada bench elevasi -40m"
+            }
+          ]
+        },
+        {
+          "id": "div-m-3",
+          "code": "DIV-C",
+          "name": "Overburden Stripping & Waste Dump Management",
+          "items": [
+            {
+              "id": "item-m-301",
+              "code": "C.1",
+              "description": "Penggalian, Muat & Angkut Overburden ke Disposal (Jarak 1.8 km)",
+              "unit": "BCM",
+              "volume": 520000,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-min-ob-strip",
+              "overheadPercent": 0,
+              "actualCost": 11250000000,
+              "physicalProgress": 65,
+              "notes": "Sensitif terhadap fluktuasi harga Solar HSD di Database Harga Satuan"
+            }
+          ]
+        },
+        {
+          "id": "div-m-4",
+          "code": "DIV-D",
+          "name": "Coal Hauling, Pit Dewatering & Reklamasi Awal",
+          "items": [
+            {
+              "id": "item-m-401",
+              "code": "D.1",
+              "description": "Coal Getting & Hauling Batubara ke ROM Stockpile (Jarak 6.5 km)",
+              "unit": "Ton",
+              "volume": 135000,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-min-coal-haul",
+              "overheadPercent": 0,
+              "actualCost": 2680000000,
+              "physicalProgress": 62
+            },
+            {
+              "id": "item-m-402",
+              "code": "D.2",
+              "description": "Operasional Pompa Dewatering Pit & Settling Pond",
+              "unit": "jam",
+              "volume": 1800,
+              "sourceType": "unit_price",
+              "sourceId": "up-alt-pump",
+              "overheadPercent": 10,
+              "actualCost": 425000000,
+              "physicalProgress": 75
+            },
+            {
+              "id": "item-m-403",
+              "code": "D.3",
+              "description": "Netralisasi Air Asam Tambang & Penebaran Kapur Tohor",
+              "unit": "kg",
+              "volume": 65000,
+              "sourceType": "unit_price",
+              "sourceId": "up-min-kapur",
+              "overheadPercent": 10,
+              "actualCost": 182000000,
+              "physicalProgress": 58
+            }
+          ]
+        }
+      ],
+      "sCurve": [
+        {
+          "id": "sc-m1",
+          "periodLabel": "Jul 26",
+          "plannedPercent": 14,
+          "earnedPercent": 13.8,
+          "actualCost": 3450000000
+        },
+        {
+          "id": "sc-m2",
+          "periodLabel": "Agu 26",
+          "plannedPercent": 30,
+          "earnedPercent": 28.5,
+          "actualCost": 7520000000
+        },
+        {
+          "id": "sc-m3",
+          "periodLabel": "Sep 26",
+          "plannedPercent": 48,
+          "earnedPercent": 45.2,
+          "actualCost": 11980000000
+        },
+        {
+          "id": "sc-m4",
+          "periodLabel": "Okt 26",
+          "plannedPercent": 66,
+          "earnedPercent": 59,
+          "actualCost": 15850000000
+        },
+        {
+          "id": "sc-m5",
+          "periodLabel": "Nov 26",
+          "plannedPercent": 84,
+          "earnedPercent": 66.4,
+          "actualCost": 18202000000
+        },
+        {
+          "id": "sc-m6",
+          "periodLabel": "Des 26",
+          "plannedPercent": 100,
+          "earnedPercent": 0,
+          "actualCost": 0
+        }
+      ],
+      "id": "proj-mining-01",
+      "updatedAt": "2026-11-16"
+    },
+    {
+      "code": "PRJ-PBJ-2026-09",
+      "name": "Pengadaan & Integrasi Pusat Data serta Sistem Telemetri Armada Terpadu",
+      "sector": "procurement",
+      "client": "PT Pelabuhan & Logistik Nusantara",
+      "location": "Surabaya, Jawa Timur",
+      "regionalIndex": 1,
+      "taxPercent": 11,
+      "defaultOverheadPercent": 8,
+      "status": "Berjalan",
+      "startDate": "2026-08-01",
+      "endDate": "2026-12-15",
+      "divisions": [
+        {
+          "id": "div-p-1",
+          "code": "PAKET-1",
+          "name": "Pengadaan Perangkat Keras Server & Jaringan Inti",
+          "items": [
+            {
+              "id": "item-p-101",
+              "code": "P1.1",
+              "description": "Pengadaan Server Enterprise Rack 2U Dual Xeon (Cluster HA)",
+              "unit": "unit",
+              "volume": 8,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-server",
+              "overheadPercent": 5,
+              "actualCost": 1245000000,
+              "physicalProgress": 100,
+              "notes": "Barang tiba di gudang · BAST Parsial diterbitkan"
+            },
+            {
+              "id": "item-p-102",
+              "code": "P1.2",
+              "description": "Core Managed Switch 48-Port 10G SFP+ Redundant",
+              "unit": "unit",
+              "volume": 12,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-switch",
+              "overheadPercent": 5,
+              "actualCost": 808000000,
+              "physicalProgress": 100
+            },
+            {
+              "id": "item-p-103",
+              "code": "P1.3",
+              "description": "Workstation Operator Command Center & GIS Display",
+              "unit": "unit",
+              "volume": 14,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-workstation",
+              "overheadPercent": 5,
+              "actualCost": 485000000,
+              "physicalProgress": 85
+            }
+          ]
+        },
+        {
+          "id": "div-p-2",
+          "code": "PAKET-2",
+          "name": "Pengadaan Lisensi Perangkat Lunak & Infrastruktur Kabel",
+          "items": [
+            {
+              "id": "item-p-201",
+              "code": "P2.1",
+              "description": "Lisensi Platform Fleet & Telemetry Monitoring (12 Bulan)",
+              "unit": "lisensi",
+              "volume": 45,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-lisensi",
+              "overheadPercent": 6,
+              "actualCost": 495000000,
+              "physicalProgress": 80
+            },
+            {
+              "id": "item-p-202",
+              "code": "P2.2",
+              "description": "Penarikan Kabel Fiber Optic Armored Backbone Area Terminal",
+              "unit": "meter",
+              "volume": 3800,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-fiber",
+              "overheadPercent": 8,
+              "actualCost": 132000000,
+              "physicalProgress": 75
+            }
+          ]
+        },
+        {
+          "id": "div-p-3",
+          "code": "PAKET-3",
+          "name": "Jasa Instalasi, Integrasi, UAT & Pelatihan Operasional",
+          "items": [
+            {
+              "id": "item-p-301",
+              "code": "P3.1",
+              "description": "Jasa Instalasi & Commissioning Rack Server & Core Network",
+              "unit": "paket",
+              "volume": 8,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-pbj-rack-install",
+              "overheadPercent": 0,
+              "actualCost": 62000000,
+              "physicalProgress": 65
+            },
+            {
+              "id": "item-p-302",
+              "code": "P3.2",
+              "description": "Jasa Konsultansi UAT, Security Hardening & Transfer Knowledge",
+              "unit": "OH",
+              "volume": 30,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-engineer",
+              "overheadPercent": 5,
+              "actualCost": 22500000,
+              "physicalProgress": 40
+            }
+          ]
+        }
+      ],
+      "sCurve": [
+        {
+          "id": "sc-p1",
+          "periodLabel": "Agu 26",
+          "plannedPercent": 20,
+          "earnedPercent": 22,
+          "actualCost": 780000000
+        },
+        {
+          "id": "sc-p2",
+          "periodLabel": "Sep 26",
+          "plannedPercent": 45,
+          "earnedPercent": 48,
+          "actualCost": 1680000000
+        },
+        {
+          "id": "sc-p3",
+          "periodLabel": "Okt 26",
+          "plannedPercent": 72,
+          "earnedPercent": 74,
+          "actualCost": 2650000000
+        },
+        {
+          "id": "sc-p4",
+          "periodLabel": "Nov 26",
+          "plannedPercent": 90,
+          "earnedPercent": 91.2,
+          "actualCost": 3249500000
+        },
+        {
+          "id": "sc-p5",
+          "periodLabel": "Des 26",
+          "plannedPercent": 100,
+          "earnedPercent": 0,
+          "actualCost": 0
+        }
+      ],
+      "id": "proj-pbj-01",
+      "updatedAt": "2026-11-15"
+    },
+    {
+      "code": "PRJ-INF-2026-02",
+      "name": "Rehabilitasi & Pengaspalan Jalan Akses Logistik Koridor Timur (3,2 km)",
+      "sector": "infrastructure",
+      "subType": "Jalan Akses Logistik",
+      "client": "PT Pelabuhan & Kawasan Industri Terpadu",
+      "location": "Gresik, Jawa Timur",
+      "regionalIndex": 1.04,
+      "taxPercent": 11,
+      "defaultOverheadPercent": 10,
+      "status": "Selesai",
+      "startDate": "2026-05-01",
+      "endDate": "2026-10-31",
+      "divisions": [
+        {
+          "id": "div-inf-1",
+          "code": "DIV-I",
+          "name": "Pekerjaan Persiapan, Drainase & SMK3 Jalan",
+          "items": [
+            {
+              "id": "item-inf-101",
+              "code": "1.1",
+              "description": "Perlengkapan SMK3, Rambu Lalu Lintas Kerja & Manajemen Trafik",
+              "unit": "paket",
+              "volume": 3,
+              "sourceType": "unit_price",
+              "sourceId": "up-pbj-k3",
+              "overheadPercent": 5,
+              "actualCost": 91500000,
+              "physicalProgress": 100,
+              "notes": "BAST-1 Diterbitkan · Zero Accident"
+            },
+            {
+              "id": "item-inf-102",
+              "code": "1.2",
+              "description": "Galian Saluran Drainase Samping & Perapihan Bahu Jalan",
+              "unit": "m3",
+              "volume": 2800,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-con-galian",
+              "overheadPercent": 0,
+              "actualCost": 98400000,
+              "physicalProgress": 100
+            }
+          ]
+        },
+        {
+          "id": "div-inf-2",
+          "code": "DIV-II",
+          "name": "Lapis Pondasi Agregat & Perkerasan Aspal Hotmix AC-WC",
+          "items": [
+            {
+              "id": "item-inf-201",
+              "code": "2.1",
+              "description": "Penghamparan & Pemadatan Lapis Pondasi Agregat Kelas A (Base Course)",
+              "unit": "m3",
+              "volume": 4200,
+              "sourceType": "unit_price",
+              "sourceId": "up-inf-lpa",
+              "overheadPercent": 10,
+              "actualCost": 1825000000,
+              "physicalProgress": 100,
+              "notes": "Uji kepadatan CBR 92% lulus"
+            },
+            {
+              "id": "item-inf-202",
+              "code": "2.2",
+              "description": "Penghamparan Lapis Aus Aspal Hotmix AC-WC Tebal 5 cm (25.600 m2)",
+              "unit": "m2",
+              "volume": 25600,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-inf-hotmix",
+              "overheadPercent": 0,
+              "actualCost": 5890000000,
+              "physicalProgress": 100,
+              "notes": "Core drill tebal rata-rata 5.1 cm · Selesai 100%"
+            }
+          ]
+        }
+      ],
+      "sCurve": [
+        {
+          "id": "sc-i1",
+          "periodLabel": "Mei 26",
+          "plannedPercent": 12,
+          "earnedPercent": 12.5,
+          "actualCost": 960000000
+        },
+        {
+          "id": "sc-i2",
+          "periodLabel": "Jun 26",
+          "plannedPercent": 28,
+          "earnedPercent": 30,
+          "actualCost": 2340000000
+        },
+        {
+          "id": "sc-i3",
+          "periodLabel": "Jul 26",
+          "plannedPercent": 50,
+          "earnedPercent": 52.4,
+          "actualCost": 4120000000
+        },
+        {
+          "id": "sc-i4",
+          "periodLabel": "Agu 26",
+          "plannedPercent": 74,
+          "earnedPercent": 76,
+          "actualCost": 5950000000
+        },
+        {
+          "id": "sc-i5",
+          "periodLabel": "Sep 26",
+          "plannedPercent": 92,
+          "earnedPercent": 93.5,
+          "actualCost": 7340000000
+        },
+        {
+          "id": "sc-i6",
+          "periodLabel": "Okt 26",
+          "plannedPercent": 100,
+          "earnedPercent": 100,
+          "actualCost": 7904900000
+        }
+      ],
+      "estimatorApproval": {
+        "status": "approved",
+        "approvedByUserId": "usr-est-01",
+        "approvedByUsername": "estimator",
+        "approvedByName": "Senior Cost Estimator",
+        "approvedByRole": "Estimator",
+        "approvedAt": "2026-11-19T00:33:25.612Z",
+        "compiledTotal": 1500000000,
+        "itemCount": 4,
+        "divisionCount": 2,
+        "note": "RAB telah dikompilasi dan disahkan final oleh Estimator."
+      },
+      "id": "proj-infra-selesai-01",
+      "updatedAt": "2026-11-19"
+    },
+    {
+      "code": "PRJ-AGR-2026-07",
+      "name": "Pengembangan Kawasan Agroindustri Hortikultura & Irigasi Tetes Terpadu (25 Ha)",
+      "sector": "agriculture",
+      "subType": "Agroindustri & Irigasi Tetes",
+      "client": "PT Agribisnis Nusantara Hijau",
+      "location": "Malang, Jawa Timur",
+      "regionalIndex": 1.02,
+      "taxPercent": 11,
+      "defaultOverheadPercent": 10,
+      "status": "Berjalan",
+      "startDate": "2026-08-01",
+      "endDate": "2027-01-31",
+      "divisions": [
+        {
+          "id": "div-ag-1",
+          "code": "DIV-I",
+          "name": "Pengolahan Lahan, Pemupukan Dasar & Persiapan Tanam",
+          "items": [
+            {
+              "id": "item-ag-101",
+              "code": "1.1",
+              "description": "Pengolahan Lahan Mekanis, Pemupukan Dasar & Bedengan (25 Ha)",
+              "unit": "Ha",
+              "volume": 25,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-agr-olah",
+              "overheadPercent": 0,
+              "actualCost": 412000000,
+              "physicalProgress": 100,
+              "notes": "Seluruh 25 Ha selesai diolah dan siap tanam"
+            },
+            {
+              "id": "item-ag-102",
+              "code": "1.2",
+              "description": "Penambahan Pupuk NPK Majemuk & Pembenah Tanah Susulan",
+              "unit": "zak",
+              "volume": 350,
+              "sourceType": "unit_price",
+              "sourceId": "up-agr-pupuk",
+              "overheadPercent": 5,
+              "actualCost": 118500000,
+              "physicalProgress": 75
+            }
+          ]
+        },
+        {
+          "id": "div-ag-2",
+          "code": "DIV-II",
+          "name": "Sistem Irigasi Tetes Presisi & Penanaman Bibit Unggul",
+          "items": [
+            {
+              "id": "item-ag-201",
+              "code": "2.1",
+              "description": "Penanaman Bibit Unggul & Instalasi Jaringan Irigasi Tetes Presisi",
+              "unit": "Ha",
+              "volume": 25,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-agr-tanam",
+              "overheadPercent": 0,
+              "actualCost": 985000000,
+              "physicalProgress": 68,
+              "notes": "Blok A & B (17 Ha) sudah terpasang drip line"
+            }
+          ]
+        },
+        {
+          "id": "div-ag-3",
+          "code": "DIV-III",
+          "name": "Fasilitas Pasca Panen, Cold Storage & Pendampingan Agronomi",
+          "items": [
+            {
+              "id": "item-ag-301",
+              "code": "3.1",
+              "description": "Pembangunan Bangsal Sortasi, Packing & Cold Storage Mini",
+              "unit": "ls",
+              "volume": 1,
+              "sourceType": "custom",
+              "customUnitPrice": 480000000,
+              "categoryOverride": "jasa",
+              "overheadPercent": 8,
+              "actualCost": 165000000,
+              "physicalProgress": 35
+            },
+            {
+              "id": "item-ag-302",
+              "code": "3.2",
+              "description": "Pendampingan Tenaga Ahli Agronomi & Uji Mutu Hasil Panen",
+              "unit": "OH",
+              "volume": 60,
+              "sourceType": "unit_price",
+              "sourceId": "up-agr-agronomi",
+              "overheadPercent": 5,
+              "actualCost": 34200000,
+              "physicalProgress": 55
+            }
+          ]
+        }
+      ],
+      "sCurve": [
+        {
+          "id": "sc-ag1",
+          "periodLabel": "Agu 26",
+          "plannedPercent": 15,
+          "earnedPercent": 16,
+          "actualCost": 390000000
+        },
+        {
+          "id": "sc-ag2",
+          "periodLabel": "Sep 26",
+          "plannedPercent": 34,
+          "earnedPercent": 35.5,
+          "actualCost": 850000000
+        },
+        {
+          "id": "sc-ag3",
+          "periodLabel": "Okt 26",
+          "plannedPercent": 56,
+          "earnedPercent": 54,
+          "actualCost": 1320000000
+        },
+        {
+          "id": "sc-ag4",
+          "periodLabel": "Nov 26",
+          "plannedPercent": 74,
+          "earnedPercent": 66.7,
+          "actualCost": 1714700000
+        },
+        {
+          "id": "sc-ag5",
+          "periodLabel": "Des 26",
+          "plannedPercent": 90,
+          "earnedPercent": 0,
+          "actualCost": 0
+        },
+        {
+          "id": "sc-ag6",
+          "periodLabel": "Jan 27",
+          "plannedPercent": 100,
+          "earnedPercent": 0,
+          "actualCost": 0
+        }
+      ],
+      "id": "proj-pertanian-01",
+      "updatedAt": "2026-11-16"
+    },
+    {
+      "code": "PRJ-EXM-2026-10",
+      "name": "Operasional Pengadaan Mesin Industri Impor & Ekspor Komoditas Olahan (18 Kontainer)",
+      "sector": "export_import",
+      "subType": "Ekspor-Impor Kontainer FCL & Kepabeanan",
+      "client": "PT Samudra Niaga Internasional",
+      "location": "Pelabuhan Tanjung Priok, DKI Jakarta",
+      "regionalIndex": 1,
+      "taxPercent": 11,
+      "defaultOverheadPercent": 8,
+      "status": "Berjalan",
+      "startDate": "2026-08-15",
+      "endDate": "2026-12-30",
+      "divisions": [
+        {
+          "id": "div-ex-1",
+          "code": "DIV-I",
+          "name": "Pengemasan Standar Ekspor, Fumigasi & Pengangkutan Darat",
+          "items": [
+            {
+              "id": "item-ex-101",
+              "code": "1.1",
+              "description": "Pengemasan Pallet Kayu ISPM-15, Fumigasi & Lashing Kargo Ekspor",
+              "unit": "pallet",
+              "volume": 360,
+              "sourceType": "unit_price",
+              "sourceId": "up-exim-packing",
+              "overheadPercent": 5,
+              "actualCost": 218000000,
+              "physicalProgress": 75
+            },
+            {
+              "id": "item-ex-102",
+              "code": "1.2",
+              "description": "Angkutan Trucking Trailer 40ft Gudang Pabrik ↔ Terminal Petikemas",
+              "unit": "ritase",
+              "volume": 18,
+              "sourceType": "unit_price",
+              "sourceId": "up-exim-trucking",
+              "overheadPercent": 5,
+              "actualCost": 68500000,
+              "physicalProgress": 72
+            }
+          ]
+        },
+        {
+          "id": "div-ex-2",
+          "code": "DIV-II",
+          "name": "Kepabeanan (PEB/PIB), Bea Masuk, Karantina & Port Handling",
+          "items": [
+            {
+              "id": "item-ex-201",
+              "code": "2.1",
+              "description": "Jasa PPJK, Pemberitahuan Ekspor/Impor (PEB/PIB) & Karantina",
+              "unit": "dokumen",
+              "volume": 18,
+              "sourceType": "unit_price",
+              "sourceId": "up-exim-ppjk",
+              "overheadPercent": 6,
+              "actualCost": 64200000,
+              "physicalProgress": 70
+            },
+            {
+              "id": "item-ex-202",
+              "code": "2.2",
+              "description": "Alokasi Bea Masuk, PPh Impor, Storage Pelabuhan & Demurrage",
+              "unit": "ls",
+              "volume": 1,
+              "sourceType": "custom",
+              "customUnitPrice": 465000000,
+              "categoryOverride": "jasa",
+              "overheadPercent": 0,
+              "actualCost": 310000000,
+              "physicalProgress": 65,
+              "notes": "Jalur hijau untuk 12 PIB pertama · bebas demurrage"
+            }
+          ]
+        },
+        {
+          "id": "div-ex-3",
+          "code": "DIV-III",
+          "name": "Ocean Freight Kontainer FCL 40ft & Asuransi Kargo Laut",
+          "items": [
+            {
+              "id": "item-ex-301",
+              "code": "3.1",
+              "description": "Pengapalan Kontainer FCL 40ft High Cube Lengkap (Door-to-Port)",
+              "unit": "kontainer",
+              "volume": 18,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-exim-shipment",
+              "overheadPercent": 0,
+              "actualCost": 825000000,
+              "physicalProgress": 67,
+              "notes": "12 kontainer sudah berangkat / tiba di pelabuhan tujuan"
+            }
+          ]
+        }
+      ],
+      "sCurve": [
+        {
+          "id": "sc-ex1",
+          "periodLabel": "Agu 26",
+          "plannedPercent": 18,
+          "earnedPercent": 20,
+          "actualCost": 365000000
+        },
+        {
+          "id": "sc-ex2",
+          "periodLabel": "Sep 26",
+          "plannedPercent": 42,
+          "earnedPercent": 44,
+          "actualCost": 810000000
+        },
+        {
+          "id": "sc-ex3",
+          "periodLabel": "Okt 26",
+          "plannedPercent": 66,
+          "earnedPercent": 61.5,
+          "actualCost": 1185000000
+        },
+        {
+          "id": "sc-ex4",
+          "periodLabel": "Nov 26",
+          "plannedPercent": 85,
+          "earnedPercent": 68,
+          "actualCost": 1485700000
+        },
+        {
+          "id": "sc-ex5",
+          "periodLabel": "Des 26",
+          "plannedPercent": 100,
+          "earnedPercent": 0,
+          "actualCost": 0
+        }
+      ],
+      "id": "proj-exim-01",
+      "updatedAt": "2026-11-16"
+    },
+    {
+      "code": "PRJ-PTN-2026-08",
+      "name": "Pembangunan Farm Peternakan Sapi Terpadu, Kandang Biosekuriti & Unit Pakan (120 Ekor)",
+      "sector": "livestock",
+      "subType": "Peternakan Sapi & Pengolahan Pakan",
+      "client": "PT Agro Ternak Mandiri",
+      "location": "Boyolali, Jawa Tengah",
+      "regionalIndex": 1.03,
+      "taxPercent": 11,
+      "defaultOverheadPercent": 8,
+      "status": "Berjalan",
+      "startDate": "2026-08-01",
+      "endDate": "2027-01-15",
+      "divisions": [
+        {
+          "id": "div-pt-1",
+          "code": "DIV-I",
+          "name": "Pembangunan Kandang Koloni Biosekuriti & Gudang Pakan",
+          "items": [
+            {
+              "id": "item-pt-101",
+              "code": "1.1",
+              "description": "Pembangunan & Perlengkapan Kandang Biosekuriti Terpadu (1.200 m2)",
+              "unit": "m2",
+              "volume": 1200,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-ptn-kandang",
+              "overheadPercent": 0,
+              "actualCost": 1965000000,
+              "physicalProgress": 90,
+              "notes": "Kandang Blok A & B selesai · instalasi rubber mat berjalan"
+            },
+            {
+              "id": "item-pt-102",
+              "code": "1.2",
+              "description": "Instalasi Digester Biogas Limbah Ternak & Kolam Pengolahan Limbah",
+              "unit": "ls",
+              "volume": 1,
+              "sourceType": "custom",
+              "customUnitPrice": 320000000,
+              "categoryOverride": "jasa",
+              "overheadPercent": 8,
+              "actualCost": 185000000,
+              "physicalProgress": 55
+            }
+          ]
+        },
+        {
+          "id": "div-pt-2",
+          "code": "DIV-II",
+          "name": "Pengadaan Bibit Ternak, Pakan Konsentrat & Vaksinasi",
+          "items": [
+            {
+              "id": "item-pt-201",
+              "code": "2.1",
+              "description": "Pengadaan & Pemeliharaan Ternak Sapi Terpadu (Bibit, Pakan & Vaksin)",
+              "unit": "ekor",
+              "volume": 120,
+              "sourceType": "ahsp",
+              "sourceId": "ahsp-ptn-pemeliharaan",
+              "overheadPercent": 0,
+              "actualCost": 1980000000,
+              "physicalProgress": 60,
+              "notes": "72 ekor tahap 1 sudah masuk kandang & divaksinasi"
+            }
+          ]
+        },
+        {
+          "id": "div-pt-3",
+          "code": "DIV-III",
+          "name": "Pendampingan Medis Veteriner & Pengujian Kualitas Ternak",
+          "items": [
+            {
+              "id": "item-pt-301",
+              "code": "3.1",
+              "description": "Jasa Dokter Hewan, Paramedis Veteriner & Audit Biosekuriti Berkala",
+              "unit": "kunjungan",
+              "volume": 24,
+              "sourceType": "unit_price",
+              "sourceId": "up-ptn-dokter",
+              "overheadPercent": 5,
+              "actualCost": 34500000,
+              "physicalProgress": 58
+            }
+          ]
+        }
+      ],
+      "sCurve": [
+        {
+          "id": "sc-pt1",
+          "periodLabel": "Agu 26",
+          "plannedPercent": 16,
+          "earnedPercent": 17.5,
+          "actualCost": 890000000
+        },
+        {
+          "id": "sc-pt2",
+          "periodLabel": "Sep 26",
+          "plannedPercent": 38,
+          "earnedPercent": 40,
+          "actualCost": 2050000000
+        },
+        {
+          "id": "sc-pt3",
+          "periodLabel": "Okt 26",
+          "plannedPercent": 60,
+          "earnedPercent": 58.5,
+          "actualCost": 3240000000
+        },
+        {
+          "id": "sc-pt4",
+          "periodLabel": "Nov 26",
+          "plannedPercent": 78,
+          "earnedPercent": 71,
+          "actualCost": 4164500000
+        },
+        {
+          "id": "sc-pt5",
+          "periodLabel": "Des 26",
+          "plannedPercent": 92,
+          "earnedPercent": 0,
+          "actualCost": 0
+        },
+        {
+          "id": "sc-pt6",
+          "periodLabel": "Jan 27",
+          "plannedPercent": 100,
+          "earnedPercent": 0,
+          "actualCost": 0
+        }
+      ],
+      "id": "proj-peternakan-01",
+      "updatedAt": "2026-11-16"
+    }
+  ]
+}

@@ -1,0 +1,2199 @@
+[
+  {
+    "id": "aud-1795518709728-a3a4c9",
+    "timestamp": "2026-11-24T11:11:49.728Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795518432887-7c173e",
+    "timestamp": "2026-11-24T11:07:12.887Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795518423835-caddb3",
+    "timestamp": "2026-11-24T11:07:03.835Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795518423728-da24ab",
+    "timestamp": "2026-11-24T11:07:03.728Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795485429076-670172",
+    "timestamp": "2026-11-24T01:57:09.076Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Restore Database Lintas Modul dari Backup JSON",
+    "targetName": "Pemulihan Backup (2026-11-24)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Data Dipulihkan",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 3 modal · 9 pemasukan · 19 pengeluaran · 3 fasilitas kredit"
+      },
+      {
+        "field": "Rekonsiliasi Lintas Modul",
+        "after": "Tersinkron Rp 0 selisih (0 penyesuaian otomatis)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795485429043-f74031",
+    "timestamp": "2026-11-24T01:57:09.043Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "dual_control",
+    "action": "Approve & Terapkan Dual Control (Database Harga Satuan)",
+    "targetName": "MAT-001 — Semen Portland Komposit (Zak 50 kg)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Harga Satuan Dasar",
+        "before": "Rp 1.450",
+        "after": "Rp 2.684"
+      },
+      {
+        "field": "Keputusan Checker",
+        "before": "Pending Approval",
+        "after": "Disetujui & Diterapkan (Approved)"
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428989-4903b0",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.989Z",
+    "checkerUsername": "estimator",
+    "checkerFullName": "Senior Cost Estimator",
+    "checkerReviewedAt": "2026-11-24T01:57:09.042Z"
+  },
+  {
+    "id": "aud-1795485429030-f54aba",
+    "timestamp": "2026-11-24T01:57:09.030Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "dual_control",
+    "action": "Approve & Terapkan Dual Control (Pinjaman Bank (Loan Ledger))",
+    "targetName": "Bank Uji Dual Control (PK-TST-DC-001)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Plafon Kredit (Draft)",
+        "after": "Rp 1.000.000.000"
+      },
+      {
+        "field": "Outstanding (Draft)",
+        "after": "Rp 250.000.000"
+      },
+      {
+        "field": "Suku Bunga",
+        "after": "8.50% p.a."
+      },
+      {
+        "field": "Keputusan Checker",
+        "before": "Pending Approval",
+        "after": "Disetujui & Diterapkan (Approved)"
+      },
+      {
+        "field": "Catatan Alasan Checker",
+        "after": "Akad kredit tervalidasi"
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428981-2cc554",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.983Z",
+    "checkerUsername": "estimator",
+    "checkerFullName": "Senior Cost Estimator",
+    "checkerReviewedAt": "2026-11-24T01:57:09.030Z"
+  },
+  {
+    "id": "aud-1795485429018-413e25",
+    "timestamp": "2026-11-24T01:57:09.018Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "dual_control",
+    "action": "Approve & Terapkan Dual Control (Pembukuan · Modal Awal)",
+    "targetName": "MOD-TST-999 — Pemegang Saham Uji",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Nominal Modal (Draft)",
+        "after": "Rp 500.000.000 (pemilik)"
+      },
+      {
+        "field": "Keputusan Checker",
+        "before": "Pending Approval",
+        "after": "Disetujui & Diterapkan (Approved)"
+      },
+      {
+        "field": "Catatan Alasan Checker",
+        "after": "Bukti setor terverifikasi"
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428962-110a3c",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.965Z",
+    "checkerUsername": "estimator",
+    "checkerFullName": "Senior Cost Estimator",
+    "checkerReviewedAt": "2026-11-24T01:57:09.018Z"
+  },
+  {
+    "id": "aud-1795485429008-88a1ec",
+    "timestamp": "2026-11-24T01:57:09.008Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "dual_control",
+    "action": "Reject Dual Control (Database Harga Satuan)",
+    "targetName": "TST-UP-01 — Besi Uji Dual Control",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Pengajuan Harga Satuan Baru",
+        "after": "Rp 25.000 / kg (material)"
+      },
+      {
+        "field": "Keputusan Checker",
+        "before": "Pending Approval",
+        "after": "Ditolak (Rejected)"
+      },
+      {
+        "field": "Catatan Alasan Checker",
+        "after": "Harga pasar tidak sesuai referensi vendor resmi."
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428887-9ad104",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.954Z",
+    "checkerUsername": "estimator",
+    "checkerFullName": "Senior Cost Estimator",
+    "checkerReviewedAt": "2026-11-24T01:57:09.008Z"
+  },
+  {
+    "id": "aud-1795485428989-d6f216",
+    "timestamp": "2026-11-24T01:57:08.989Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "dual_control",
+    "action": "Mengajukan perubahan harga satuan (Maker · Pending Approval)",
+    "targetName": "MAT-001 — Semen Portland Komposit (Zak 50 kg)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Harga Satuan Dasar",
+        "before": "Rp 1.450",
+        "after": "Rp 2.684"
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428989-4903b0",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.989Z"
+  },
+  {
+    "id": "aud-1795485428983-e3e27c",
+    "timestamp": "2026-11-24T01:57:08.983Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "dual_control",
+    "action": "Mengajukan fasilitas kredit bank baru (Maker · Pending Approval)",
+    "targetName": "Bank Uji Dual Control (PK-TST-DC-001)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Plafon Kredit (Draft)",
+        "after": "Rp 1.000.000.000"
+      },
+      {
+        "field": "Outstanding (Draft)",
+        "after": "Rp 250.000.000"
+      },
+      {
+        "field": "Suku Bunga",
+        "after": "8.50% p.a."
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428981-2cc554",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.983Z"
+  },
+  {
+    "id": "aud-1795485428965-b18fab",
+    "timestamp": "2026-11-24T01:57:08.965Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "dual_control",
+    "action": "Mengajukan pencatatan modal awal (Maker · Pending Approval)",
+    "targetName": "MOD-TST-999 — Pemegang Saham Uji",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Nominal Modal (Draft)",
+        "after": "Rp 500.000.000 (pemilik)"
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428962-110a3c",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.965Z"
+  },
+  {
+    "id": "aud-1795485428954-a9e4a9",
+    "timestamp": "2026-11-24T01:57:08.954Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "dual_control",
+    "action": "Mengajukan harga satuan baru (Maker · Pending Approval)",
+    "targetName": "TST-UP-01 — Besi Uji Dual Control",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Pengajuan Harga Satuan Baru",
+        "after": "Rp 25.000 / kg (material)"
+      }
+    ],
+    "dualControlRequestId": "dcr-1795485428887-9ad104",
+    "makerUsername": "admin",
+    "makerFullName": "Administrator Proyek",
+    "makerSubmittedAt": "2026-11-24T01:57:08.954Z"
+  },
+  {
+    "id": "aud-1795485428844-ed77bd",
+    "timestamp": "2026-11-24T01:57:08.844Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Ekspor Backup JSON Lintas Modul",
+    "targetName": "Backup Ekosistem (7 proyek)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Cakupan Backup",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 31 transaksi keuangan"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "3bd77de465d49c941ee1d430..."
+      }
+    ]
+  },
+  {
+    "id": "aud-1795485428834-fcdbca",
+    "timestamp": "2026-11-24T01:57:08.834Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795485428725-d0daf2",
+    "timestamp": "2026-11-24T01:57:08.725Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484303022-c3d475",
+    "timestamp": "2026-11-24T01:38:23.022Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Menghapus akun pengguna",
+    "targetName": "@est_rej_1795484302725",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akun Dihapus",
+        "before": "Rejected User (@est_rej_1795484302725 · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484303018-baaa57",
+    "timestamp": "2026-11-24T01:38:23.018Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Menghapus akun pengguna",
+    "targetName": "@pm_dc_1795484302725",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akun Dihapus",
+        "before": "PM Dual Control (@pm_dc_1795484302725 · Project Manager)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484302964-57c3e9",
+    "timestamp": "2026-11-24T01:38:22.964Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "account",
+    "action": "Menolak pengajuan akun baru (Checker)",
+    "targetName": "@est_rej_1795484302725 (Estimator)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Akun Dual Control",
+        "before": "Pending Approval",
+        "after": "Ditolak (Rejected)"
+      },
+      {
+        "field": "Catatan Estimator",
+        "after": "Belum sesuai struktur"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484302960-732a2f",
+    "timestamp": "2026-11-24T01:38:22.960Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Mengajukan akun baru (Maker · Pending Approval)",
+    "targetName": "@est_rej_1795484302725 (Estimator)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Pengajuan Akun Maker",
+        "after": "Rejected User · @est_rej_1795484302725 · Estimator · Status: Pending Approval"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484302907-f7fddf",
+    "timestamp": "2026-11-24T01:38:22.907Z",
+    "userId": "usr-1795484302776-72c808",
+    "username": "pm_dc_1795484302725",
+    "fullName": "PM Dual Control",
+    "role": "Project Manager",
+    "category": "auth",
+    "action": "Membuka sistem (Project Manager)",
+    "targetName": "Sesi @pm_dc_1795484302725",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai PM Dual Control (@pm_dc_1795484302725 · Project Manager)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484302854-587017",
+    "timestamp": "2026-11-24T01:38:22.855Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "account",
+    "action": "Menyetujui aktivasi akun baru (Checker)",
+    "targetName": "@pm_dc_1795484302725 (Project Manager)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Akun Dual Control",
+        "before": "Pending Approval",
+        "after": "Aktif (Approved)"
+      },
+      {
+        "field": "Catatan Estimator",
+        "after": "Terverifikasi oleh Estimator"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484302777-fa896b",
+    "timestamp": "2026-11-24T01:38:22.777Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Mengajukan akun baru (Maker · Pending Approval)",
+    "targetName": "@pm_dc_1795484302725 (Project Manager)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Pengajuan Akun Maker",
+        "after": "PM Dual Control · @pm_dc_1795484302725 · Project Manager · Status: Pending Approval"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484302712-09e1f7",
+    "timestamp": "2026-11-24T01:38:22.712Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795484302628-8e3ce8",
+    "timestamp": "2026-11-24T01:38:22.628Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228670-18f924",
+    "timestamp": "2026-11-24T01:20:28.670Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Menghapus akun pengguna",
+    "targetName": "@pm_verify_1795483228342",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akun Dihapus",
+        "before": "PM Verify Test (@pm_verify_1795483228342 · Project Manager)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228649-e5191c",
+    "timestamp": "2026-11-24T01:20:28.649Z",
+    "userId": "usr-1795483228426-1303d3",
+    "username": "pm_verify_1795483228342",
+    "fullName": "PM Verify Test",
+    "role": "Project Manager",
+    "category": "project_rab",
+    "action": "Pembaruan progres & kontrol eksekusi Project Management",
+    "targetName": "PRJ-KNS-2026-01 — Pembangunan Gedung Workshop Alat Berat & Gudang Suku Cadang",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Simpan Proyek",
+        "after": "Tidak ada perubahan nilai field"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228637-9eccfd",
+    "timestamp": "2026-11-24T01:20:28.637Z",
+    "userId": "usr-1795483228426-1303d3",
+    "username": "pm_verify_1795483228342",
+    "fullName": "PM Verify Test",
+    "role": "Project Manager",
+    "category": "auth",
+    "action": "Membuka sistem (Project Manager)",
+    "targetName": "Sesi @pm_verify_1795483228342",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai PM Verify Test (@pm_verify_1795483228342 · Project Manager)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228553-782560",
+    "timestamp": "2026-11-24T01:20:28.553Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Approve Final RAB (Estimator)",
+    "targetName": "PRJ-KNS-2026-01 — Pembangunan Gedung Workshop Alat Berat & Gudang Suku Cadang",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Persetujuan Estimator",
+        "before": "Menunggu Approve",
+        "after": "Disetujui Final (Approved)"
+      },
+      {
+        "field": "Disahkan Oleh",
+        "after": "Senior Cost Estimator (@estimator · Estimator)"
+      },
+      {
+        "field": "Catatan Finalisasi",
+        "after": "Verifikasi RBAC OK"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228514-859fa8",
+    "timestamp": "2026-11-24T01:20:28.514Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Ekspor Backup JSON Lintas Modul",
+    "targetName": "Backup Ekosistem (7 proyek)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Cakupan Backup",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 31 transaksi keuangan"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "dbded0fc8c1426bf54f6cbaa..."
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228499-bcdc43",
+    "timestamp": "2026-11-24T01:20:28.499Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228426-4245aa",
+    "timestamp": "2026-11-24T01:20:28.427Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Menambah akun pengguna baru",
+    "targetName": "@pm_verify_1795483228342 (Project Manager)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Pengguna Baru",
+        "after": "PM Verify Test · @pm_verify_1795483228342 · Project Manager"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795483228321-506402",
+    "timestamp": "2026-11-24T01:20:28.321Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795480949916-0e2708",
+    "timestamp": "2026-11-24T00:42:29.916Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Restore Database Lintas Modul dari Backup JSON",
+    "targetName": "Pemulihan Backup (2026-11-24)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Data Dipulihkan",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 3 modal · 9 pemasukan · 19 pengeluaran · 3 fasilitas kredit"
+      },
+      {
+        "field": "Rekonsiliasi Lintas Modul",
+        "after": "Tersinkron Rp 0 selisih (0 penyesuaian otomatis)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795480949865-2fc236",
+    "timestamp": "2026-11-24T00:42:29.865Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Ekspor Backup JSON Lintas Modul",
+    "targetName": "Backup Ekosistem (7 proyek)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Cakupan Backup",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 31 transaksi keuangan"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "10eaebc4901eb72447d4a2a3..."
+      }
+    ]
+  },
+  {
+    "id": "aud-1795480949854-5f5080",
+    "timestamp": "2026-11-24T00:42:29.854Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795398676762-4c2535",
+    "timestamp": "2026-11-23T01:51:16.762Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795398676663-61ff6d",
+    "timestamp": "2026-11-23T01:51:16.663Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795398676567-7717ff",
+    "timestamp": "2026-11-23T01:51:16.567Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396946419-08bf34",
+    "timestamp": "2026-11-23T01:22:26.419Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396946167-211979",
+    "timestamp": "2026-11-23T01:22:26.167Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Restore Database Lintas Modul dari Backup JSON",
+    "targetName": "Pemulihan Backup (2026-11-23)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Data Dipulihkan",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 3 modal · 9 pemasukan · 19 pengeluaran · 3 fasilitas kredit"
+      },
+      {
+        "field": "Rekonsiliasi Lintas Modul",
+        "after": "Tersinkron Rp 0 selisih (0 penyesuaian otomatis)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396946097-5737c9",
+    "timestamp": "2026-11-23T01:22:26.097Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396945340-e17ff5",
+    "timestamp": "2026-11-23T01:22:25.340Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Ekspor Backup JSON Lintas Modul",
+    "targetName": "Backup Ekosistem (7 proyek)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Cakupan Backup",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 31 transaksi keuangan"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "9555cab4845d489601598d4e..."
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396945329-842839",
+    "timestamp": "2026-11-23T01:22:25.329Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396945253-e8668a",
+    "timestamp": "2026-11-23T01:22:25.253Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396925830-7488e2",
+    "timestamp": "2026-11-23T01:22:05.830Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "account",
+    "action": "Ekspor Backup JSON Lintas Modul",
+    "targetName": "Backup Ekosistem (7 proyek)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Cakupan Backup",
+        "after": "7 proyek · 52 harga satuan · 19 AHSP · 31 transaksi keuangan"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "f661fa344d6465b256071242..."
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396925821-04f399",
+    "timestamp": "2026-11-23T01:22:05.821Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396925727-dca39b",
+    "timestamp": "2026-11-23T01:22:05.727Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396003901-2af094",
+    "timestamp": "2026-11-23T01:06:43.901Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795396003378-73ad0d",
+    "timestamp": "2026-11-23T01:06:43.378Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395569067-f3295e",
+    "timestamp": "2026-11-23T00:59:29.067Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395568805-014002",
+    "timestamp": "2026-11-23T00:59:28.805Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395556475-b79625",
+    "timestamp": "2026-11-23T00:59:16.475Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395556213-31d0ca",
+    "timestamp": "2026-11-23T00:59:16.213Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395542847-6d9616",
+    "timestamp": "2026-11-23T00:59:02.847Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395542552-d077b5",
+    "timestamp": "2026-11-23T00:59:02.552Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395524170-32fd4c",
+    "timestamp": "2026-11-23T00:58:44.170Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395523643-f7de16",
+    "timestamp": "2026-11-23T00:58:43.643Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395511405-cc2803",
+    "timestamp": "2026-11-23T00:58:31.405Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395200619-07cc70",
+    "timestamp": "2026-11-23T00:53:20.619Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Liabilitas Pinjaman Bank (Loan Ledger Internal)",
+        "after": "3 fasilitas pinjaman aktif disinkronkan eksklusif sebagai kewajiban (terpisah dari ekuitas Modal Awal)"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795395200022-23cf05",
+    "timestamp": "2026-11-23T00:53:20.022Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795139345088-3ac382",
+    "timestamp": "2026-11-20T01:49:05.088Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "project_rab",
+    "action": "Sinkronisasi Terpadu 4 Modul (Loan Ledger, Keuangan, RAB & PM)",
+    "targetName": "Seluruh Ekosistem Data Perusahaan",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Fasilitas Pinjaman Loan Ledger Internal",
+        "after": "3 fasilitas disinkronkan ke Modal Pinjaman"
+      },
+      {
+        "field": "Proyek RAB ↔ Pembukuan",
+        "after": "7 proyek diselaraskan Kurva-S & 0 penyesuaian biaya proyek"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795139344342-99df54",
+    "timestamp": "2026-11-20T01:49:04.342Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795137452800-a37e06",
+    "timestamp": "2026-11-20T01:17:32.800Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795135760993-b2ab1d",
+    "timestamp": "2026-11-20T00:49:20.993Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Konversi dokumen Excel ke template RAB",
+    "targetName": "TEMPLATE_IMPORT_RAB.xlsx",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Hasil Ekstraksi",
+        "after": "2 divisi WBS · 5 item pekerjaan"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795135760934-9ce782",
+    "timestamp": "2026-11-20T00:49:20.934Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795052126395-f9171a",
+    "timestamp": "2026-11-19T01:35:26.395Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051231279-1c42a0",
+    "timestamp": "2026-11-19T01:20:31.279Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Menghapus softcopy dokumen proyek",
+    "targetName": "PRJ-KNS-2026-01 — Persetujuan Anggaran Tahap 1",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Dokumen Dihapus",
+        "before": "sk_persetujuan_anggaran.pdf (v1.0)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051231269-db9882",
+    "timestamp": "2026-11-19T01:20:31.269Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Menghapus softcopy dokumen proyek",
+    "targetName": "PRJ-KNS-2026-01 — Bukti Pengkreditan Termin 1",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Dokumen Dihapus",
+        "before": "bukti_pengkreditan_t1.pdf (v1.0)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051231262-065415",
+    "timestamp": "2026-11-19T01:20:31.262Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Kontrol keamanan softcopy (Draft)",
+    "targetName": "PRJ-KNS-2026-01 — Bukti Pengkreditan Termin 1",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Keamanan Dokumen",
+        "before": "Dikunci (Secure Locked)",
+        "after": "Draft"
+      },
+      {
+        "field": "Integritas SHA-256",
+        "after": "Terverifikasi Cocok (a30bc38770512418...)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051231226-a67109",
+    "timestamp": "2026-11-19T01:20:31.227Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Kontrol keamanan softcopy (Dikunci (Secure Locked))",
+    "targetName": "PRJ-KNS-2026-01 — Bukti Pengkreditan Termin 1",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Keamanan Dokumen",
+        "before": "Terverifikasi & Compile",
+        "after": "Dikunci (Secure Locked)"
+      },
+      {
+        "field": "Integritas SHA-256",
+        "after": "Terverifikasi Cocok (a30bc38770512418...)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051231217-d7cbab",
+    "timestamp": "2026-11-19T01:20:31.217Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Mengunggah dokumen kontrol keuangan (persetujuan_anggaran)",
+    "targetName": "PRJ-KNS-2026-01 — Persetujuan Anggaran Tahap 1",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Lampiran Softcopy",
+        "after": "sk_persetujuan_anggaran.pdf (v1.0) · 1 KB"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "a30bc387705124188513..."
+      },
+      {
+        "field": "Status Kontrol",
+        "after": "Draft"
+      },
+      {
+        "field": "Waktu Pengkreditan",
+        "after": "2026-04-09T09:15"
+      },
+      {
+        "field": "Lokasi Pengkreditan",
+        "after": "Kantor Pusat Keuangan, Jakarta"
+      },
+      {
+        "field": "Nominal Pengkreditan",
+        "after": "Rp 500.000.000"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051231205-40c283",
+    "timestamp": "2026-11-19T01:20:31.205Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Mengunggah dokumen kontrol keuangan (bukti_pengkreditan)",
+    "targetName": "PRJ-KNS-2026-01 — Bukti Pengkreditan Termin 1",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Lampiran Softcopy",
+        "after": "bukti_pengkreditan_t1.pdf (v1.0) · 1 KB"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "a30bc387705124188513..."
+      },
+      {
+        "field": "Status Kontrol",
+        "after": "Terverifikasi & Compile"
+      },
+      {
+        "field": "Waktu Pengkreditan",
+        "after": "2026-04-10T14:30"
+      },
+      {
+        "field": "Lokasi Pengkreditan",
+        "after": "Bank Mandiri KCP Sudirman, Jakarta"
+      },
+      {
+        "field": "Nominal Pengkreditan",
+        "after": "Rp 250.000.000"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051231159-f4a627",
+    "timestamp": "2026-11-19T01:20:31.159Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795051203729-479e3c",
+    "timestamp": "2026-11-19T01:20:03.729Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795050809175-04d4b9",
+    "timestamp": "2026-11-19T01:13:29.175Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Menghapus softcopy dokumen proyek",
+    "targetName": "PRJ-KNS-2026-01 — BAST DIV-I",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Dokumen Dihapus",
+        "before": "BAST_DIV-I.pdf (v1.0)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795050809155-983d76",
+    "timestamp": "2026-11-19T01:13:29.155Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Mengunggah softcopy divisi (DIV-I)",
+    "targetName": "PRJ-KNS-2026-01 — BAST DIV-I",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Lampiran Softcopy",
+        "after": "BAST_DIV-I.pdf (v1.0) · 1 KB"
+      },
+      {
+        "field": "SHA-256 Checksum",
+        "after": "330254d586aa1df5aa6b..."
+      },
+      {
+        "field": "Status Kontrol",
+        "after": "Terverifikasi & Compile"
+      },
+      {
+        "field": "Divisi WBS Terkait",
+        "after": "DIV-I — Pekerjaan Persiapan, Mobilisasi & SMK3"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795050809121-dd79e2",
+    "timestamp": "2026-11-19T01:13:29.121Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795050491362-50ff9b",
+    "timestamp": "2026-11-19T01:08:11.362Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Mengedit proyek & RAB",
+    "targetName": "PRJ-KNS-2026-01 — Pembangunan Gedung Workshop Alat Berat & Gudang Suku Cadang",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Termin & Estimasi Waktu (DIV-I)",
+        "before": "Termin I · 30 hari (2026-03-01 s/d 2026-03-31)",
+        "after": "- · - hari (- s/d -)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795050491346-a91f18",
+    "timestamp": "2026-11-19T01:08:11.346Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Mengedit proyek & RAB",
+    "targetName": "PRJ-KNS-2026-01 — Pembangunan Gedung Workshop Alat Berat & Gudang Suku Cadang",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Termin & Estimasi Waktu (DIV-I)",
+        "before": "- · - hari (- s/d -)",
+        "after": "Termin I · 30 hari (2026-03-01 s/d 2026-03-31)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795050491310-275278",
+    "timestamp": "2026-11-19T01:08:11.310Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795049805899-c2c6de",
+    "timestamp": "2026-11-19T00:56:45.899Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Kontrol keamanan softcopy (Draft)",
+    "targetName": "PRJ-KNS-2026-01 — RAB Final Terkompilasi",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Keamanan Dokumen",
+        "before": "Dikunci (Secure Locked)",
+        "after": "Draft"
+      },
+      {
+        "field": "Integritas SHA-256",
+        "after": "Terverifikasi Cocok (dd4c9be6e33bb11e...)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795049805880-0c3c41",
+    "timestamp": "2026-11-19T00:56:45.880Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Kontrol keamanan softcopy (Dikunci (Secure Locked))",
+    "targetName": "PRJ-KNS-2026-01 — RAB Final Terkompilasi",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Keamanan Dokumen",
+        "before": "Draft",
+        "after": "Dikunci (Secure Locked)"
+      },
+      {
+        "field": "Integritas SHA-256",
+        "after": "Terverifikasi Cocok (dd4c9be6e33bb11e...)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795049805831-926b3b",
+    "timestamp": "2026-11-19T00:56:45.832Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795049670775-8e5dc9",
+    "timestamp": "2026-11-19T00:54:30.775Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Keluar dari sistem",
+    "targetName": "Sesi @admin",
+    "location": "Zona Asia/Bangkok",
+    "ipAddress": "2404:c0:319f:2ae9:a86c:188d:9759:d064",
+    "device": "Google Chrome · Windows",
+    "changes": [
+      {
+        "field": "Status Sesi",
+        "before": "Aktif",
+        "after": "Logout"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795049273151-eb135a",
+    "timestamp": "2026-11-19T00:47:53.151Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Zona Asia/Bangkok",
+    "ipAddress": "2404:c0:319f:2ae9:a86c:188d:9759:d064",
+    "device": "Google Chrome · Windows",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795048405634-07bef9",
+    "timestamp": "2026-11-19T00:33:25.635Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "project_rab",
+    "action": "Approve Final RAB (Estimator)",
+    "targetName": "PRJ-INF-2026-02 — Rehabilitasi & Pengaspalan Jalan Akses Logistik Koridor Timur (3,2 km)",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Persetujuan Estimator",
+        "before": "Menunggu Approve",
+        "after": "Disetujui Final (Approved)"
+      },
+      {
+        "field": "Disahkan Oleh",
+        "after": "Senior Cost Estimator (@estimator · Estimator)"
+      },
+      {
+        "field": "Nilai Kontrak Terkompilasi",
+        "after": "Rp 1.500.000.000 (4 item)"
+      },
+      {
+        "field": "Catatan Finalisasi",
+        "after": "RAB telah dikompilasi dan disahkan final oleh Estimator."
+      }
+    ]
+  },
+  {
+    "id": "aud-1795048405574-d14046",
+    "timestamp": "2026-11-19T00:33:25.574Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795048065156-3ef660",
+    "timestamp": "2026-11-19T00:27:45.156Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Keluar dari sistem",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Sesi",
+        "before": "Aktif",
+        "after": "Logout"
+      }
+    ]
+  },
+  {
+    "id": "aud-1795048064941-02a279",
+    "timestamp": "2026-11-19T00:27:44.941Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1794967770832-ba2b8b",
+    "timestamp": "2026-11-18T02:09:30.832Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Keluar dari sistem",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Sesi",
+        "before": "Aktif",
+        "after": "Logout"
+      }
+    ]
+  },
+  {
+    "id": "aud-1794967770801-a8e977",
+    "timestamp": "2026-11-18T02:09:30.801Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1794967540165-603d96",
+    "timestamp": "2026-11-18T02:05:40.165Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Keluar dari sistem",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Sesi",
+        "before": "Aktif",
+        "after": "Logout"
+      }
+    ]
+  },
+  {
+    "id": "aud-1794967540139-9cb62b",
+    "timestamp": "2026-11-18T02:05:40.139Z",
+    "userId": "usr-admin-01",
+    "username": "admin",
+    "fullName": "Administrator Proyek",
+    "role": "Administrator",
+    "category": "auth",
+    "action": "Membuka sistem (Administrator)",
+    "targetName": "Sesi @admin",
+    "location": "Akses Lokal Server",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Administrator Proyek (@admin · Administrator)"
+      }
+    ]
+  },
+  {
+    "id": "aud-1794965776761-e4e1cc",
+    "timestamp": "2026-11-18T01:36:16.761Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Keluar dari sistem",
+    "targetName": "Sesi @estimator",
+    "location": "Zona Asia/Jakarta",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Status Sesi",
+        "before": "Aktif",
+        "after": "Logout"
+      }
+    ]
+  },
+  {
+    "id": "aud-1794965776724-cf9788",
+    "timestamp": "2026-11-18T01:36:16.724Z",
+    "userId": "usr-est-01",
+    "username": "estimator",
+    "fullName": "Senior Cost Estimator",
+    "role": "Estimator",
+    "category": "auth",
+    "action": "Membuka sistem (Estimator)",
+    "targetName": "Sesi @estimator",
+    "location": "Zona Asia/Jakarta",
+    "ipAddress": "127.0.0.1",
+    "device": "API Client",
+    "changes": [
+      {
+        "field": "Akses Login",
+        "after": "Masuk sebagai Senior Cost Estimator (@estimator · Estimator)"
+      }
+    ]
+  }
+]
