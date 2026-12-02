@@ -307,7 +307,7 @@ export function ProjectDocumentsControl({
   };
 
   const statsBadgeStrip = (
-    <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs">
+    <div className="grid grid-cols-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50 text-center text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       <div className="px-3 py-1.5">
         <div className="text-[10px] font-medium text-slate-500">{d.totalFiles}</div>
         <div className="font-mono font-semibold text-slate-900 tabular-nums">{stats.total}</div>
@@ -328,12 +328,12 @@ export function ProjectDocumentsControl({
   const sectionSubtitle = financialMode ? d.subtitleFinancial : d.subtitleGeneral;
 
   const contentBody = (
-    <div className="p-5 space-y-5">
+    <div className="p-4 sm:p-5 space-y-5">
         {/* Upload Softcopy Form (Administrator & Project Manager; Estimator inquiry & Verify/Lock only) */}
         {canUploadDocs ? (
         <form
           onSubmit={handleUpload}
-          className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3.5 text-xs"
+          className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-4 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-slate-900">
@@ -374,14 +374,14 @@ export function ProjectDocumentsControl({
             </div>
 
             <div className="md:col-span-3">
-              <label htmlFor="doc-cat-select" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="doc-cat-select" className="mb-1.5 block text-xs font-medium text-slate-700">
                 {d.docCategoryLabel}
               </label>
               <select
                 id="doc-cat-select"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as DocumentCategory)}
-                className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
               >
                 {Object.entries(t.domain.docCategories).map(([k, label]) => (
                   <option key={k} value={k}>
@@ -392,7 +392,7 @@ export function ProjectDocumentsControl({
             </div>
 
             <div className="md:col-span-2">
-              <label htmlFor="doc-ver-input" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="doc-ver-input" className="mb-1.5 block text-xs font-medium text-slate-700">
                 {d.versionLabel}
               </label>
               <input
@@ -408,14 +408,14 @@ export function ProjectDocumentsControl({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
             <div className="sm:col-span-5">
-              <label htmlFor="doc-div-select" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="doc-div-select" className="mb-1.5 block text-xs font-medium text-slate-700">
                 {d.wbsDivLabel}
               </label>
               <select
                 id="doc-div-select"
                 value={divisionId}
                 onChange={(e) => setDivisionId(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none"
               >
                 <option value="">{d.allDivsOpt}</option>
                 {project.divisions.map((div) => (
@@ -522,7 +522,7 @@ export function ProjectDocumentsControl({
           {showFinancialFields && (
             <div className="grid grid-cols-1 gap-3 rounded-md border border-blue-200 bg-white p-3 sm:grid-cols-12">
               <div className="sm:col-span-4">
-                <div className="mb-1 flex items-center justify-between">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                   <label htmlFor="doc-credit-time" className="text-xs font-medium text-slate-700">
                     {d.creditTimeLabel}
                   </label>
@@ -684,14 +684,14 @@ export function ProjectDocumentsControl({
 
         {/* Documents Table */}
         <div className="max-h-[380px] overflow-x-auto overflow-y-auto scroll-thin rounded-lg border border-slate-200">
-          <table className="w-full border-collapse text-left text-xs text-slate-700">
+          <table className="w-full min-w-[860px] border-collapse text-left text-xs text-slate-700">
             <thead className="sticky top-0 z-10 bg-slate-50">
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                <th className="py-3 pl-4 pr-3">{d.colDocAndFile}</th>
-                <th className="px-3 py-3">{d.colCategory}</th>
-                <th className="px-3 py-3">{d.colShaAndUploader}</th>
-                <th className="px-3 py-3">{d.colControlStatus}</th>
-                <th className="py-3 pl-3 pr-4 text-right">{d.colActions}</th>
+                <th className="min-w-[260px] py-3 pl-4 pr-3">{d.colDocAndFile}</th>
+                <th className="min-w-[160px] px-3 py-3">{d.colCategory}</th>
+                <th className="min-w-[175px] px-3 py-3">{d.colShaAndUploader}</th>
+                <th className="min-w-[140px] px-3 py-3">{d.colControlStatus}</th>
+                <th className="min-w-[165px] py-3 pl-3 pr-4 text-right">{d.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

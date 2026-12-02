@@ -5,10 +5,10 @@
     "connectedEmail": "Modul Internal Aktif",
     "connectedName": "Buku Besar Pinjaman Internal",
     "connectedRole": "admin",
-    "lastSyncedAt": "2026-11-24T11:07:03.993Z",
+    "lastSyncedAt": "2026-11-27T01:03:56.150Z",
     "dashboard": {
       "year": 2026,
-      "as_of": "2026-11-24",
+      "as_of": "2026-11-27",
       "total_plafond": 23000000000,
       "total_outstanding": 14320555547,
       "beban_bunga_ytd": 1280901388,

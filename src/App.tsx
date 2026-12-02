@@ -3,16 +3,26 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ShieldCheck, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Bell, CheckCircle2, CloudOff, GitBranch, RefreshCw, ShieldCheck, WifiOff, X, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccountModal, type AccountModalTab } from './components/AccountModal.tsx';
 import { AccountingDashboardView } from './components/AccountingDashboardView.tsx';
 import { AccountingReportsView } from './components/AccountingReportsView.tsx';
 import { AhspBuilderView } from './components/AhspBuilderView.tsx';
 import { AuditHistoryView } from './components/AuditHistoryView.tsx';
-import { CompanyExpenseView } from './components/CompanyExpenseView.tsx';
-import { CompanyIncomeView } from './components/CompanyIncomeView.tsx';
+import { CoaJournalView } from './components/CoaJournalView.tsx';
 import { DashboardView } from './components/DashboardView.tsx';
+import { FinancialStatementsView } from './components/FinancialStatementsView.tsx';
+import {
+  GeneralLedgerHubView,
+  type GeneralLedgerTab,
+} from './components/GeneralLedgerHubView.tsx';
+import {
+  GlobalSearchModal,
+  type GlobalSearchSelection,
+} from './components/GlobalSearchModal.tsx';
+import { HrPayrollView } from './components/HrPayrollView.tsx';
+import { TaxRecapView } from './components/TaxRecapView.tsx';
 import {
   type DualControlAppliedPayload,
   DualControlQueueView,
@@ -20,35 +30,41 @@ import {
 import { DualControlUserView } from './components/DualControlUserView.tsx';
 import { EditProjectModal } from './components/EditProjectModal.tsx';
 import { EstimatorApprovalModal } from './components/EstimatorApprovalModal.tsx';
+import { IdleSessionMonitor } from './components/IdleSessionMonitor.tsx';
 import { ImportDocumentModal } from './components/ImportDocumentModal.tsx';
-import { InitialCapitalView } from './components/InitialCapitalView.tsx';
 import { LoginView, type LogoutSummaryInfo } from './components/LoginView.tsx';
 import { MigrationImportModal } from './components/MigrationImportModal.tsx';
 import { NewProjectModal } from './components/NewProjectModal.tsx';
-import { PeriodLedgerView } from './components/PeriodLedgerView.tsx';
+import { PipelineView } from './components/PipelineView.tsx';
 import { PrintReportView } from './components/PrintReportView.tsx';
 import {
   ProjectManagementView,
   type ProjectManagementSubView,
 } from './components/ProjectManagementViews.tsx';
 import { RabBuilderView } from './components/RabBuilderView.tsx';
+import { RabVersionHistoryModal } from './components/RabVersionHistoryModal.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { TopBar } from './components/TopBar.tsx';
 import { UnitPriceDbView } from './components/UnitPriceDbView.tsx';
+import { VendorDirectoryView } from './components/VendorDirectoryView.tsx';
 import {
   FinancialEcosystemProvider,
   useFinancialEcosystem,
 } from './context/FinancialEcosystemContext.tsx';
 import { useLanguage } from './context/LanguageContext.tsx';
+import { NavigationProvider, useNavigation } from './context/NavigationContext.tsx';
+import { OfflineSyncProvider, useOfflineSync } from './context/OfflineSyncContext.tsx';
 import { UiDensityProvider } from './context/UiDensityContext.tsx';
 import type {
   ActiveView,
+  ActivityNotificationItem,
   AhspRecipe,
   AuthSessionResponse,
   AuthUser,
   BackupRestoreResult,
   CompanyAccountingState,
   MigrationImportResult,
+  PipelineDeal,
   ProjectStatus,
   RabDatabaseState,
   RabProject,
@@ -61,11 +77,11 @@ import {
   isApprovedRecord,
 } from './utils/calculations.ts';
 import {
-  canAccessView,
   getDefaultViewForRole,
   getRolePermissions,
   sanitizeViewForRole,
 } from './utils/rbac.ts';
+import { isLikelyNetworkError, loadCachedRabState } from './utils/offlineStore.ts';
 
 interface AppWorkspaceProps {
   authToken: string;
@@ -81,6 +97,7 @@ interface AppWorkspaceProps {
   onUpdateDbState: React.Dispatch<React.SetStateAction<RabDatabaseState | null>>;
   onClearSession: () => void;
   onLogout: () => Promise<void>;
+  offlineCacheAt?: string | null;
 }
 
 function AppWorkspace({
@@ -97,39 +114,230 @@ function AppWorkspace({
   onUpdateDbState,
   onClearSession,
   onLogout,
+  offlineCacheAt,
 }: AppWorkspaceProps) {
   const { t, language } = useLanguage();
   const ecosystem = useFinancialEcosystem()!;
+  const nav = useNavigation();
+  const offlineSync = useOfflineSync();
+
+  useEffect(() => {
+    if (offlineCacheAt) {
+      offlineSync?.markUsingCachedData(offlineCacheAt);
+    }
+  }, [offlineCacheAt, offlineSync]);
 
   const perms = useMemo(() => getRolePermissions(currentUser.role), [currentUser.role]);
-  const [activeView, setActiveView] = useState<ActiveView>(() =>
-    getDefaultViewForRole(currentUser.role),
+  const activeView = nav.location.view;
+  const [queueReturnView, setQueueReturnView] = useState<'fin_dashboard' | 'dashboard'>(() =>
+    getDefaultViewForRole(currentUser.role) === 'dashboard' ? 'dashboard' : 'fin_dashboard',
   );
-
-  // Enforce route guard whenever activeView or user role changes
-  useEffect(() => {
-    if (!canAccessView(currentUser.role, activeView)) {
-      setActiveView(sanitizeViewForRole(currentUser.role, activeView));
-    }
-  }, [currentUser.role, activeView]);
 
   const navigateSafely = useCallback(
     (requestedView: ActiveView) => {
-      setActiveView(sanitizeViewForRole(currentUser.role, requestedView));
+      const nextView = sanitizeViewForRole(currentUser.role, requestedView);
+      if (nextView === 'dual_control_queue' && activeView !== 'dual_control_queue') {
+        if (activeView === 'dashboard') {
+          setQueueReturnView('dashboard');
+        } else if (activeView === 'fin_dashboard' || activeView.startsWith('fin_')) {
+          setQueueReturnView('fin_dashboard');
+        } else if (
+          activeView === 'rab' ||
+          activeView === 'ahsp' ||
+          activeView === 'database' ||
+          activeView === 'history'
+        ) {
+          setQueueReturnView('dashboard');
+        } else {
+          setQueueReturnView(
+            getDefaultViewForRole(currentUser.role) === 'dashboard'
+              ? 'dashboard'
+              : 'fin_dashboard',
+          );
+        }
+      }
+      nav.navigate({ view: nextView, detail: null });
     },
-    [currentUser.role],
+    [currentUser.role, activeView, nav],
   );
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [showEditProjectModal, setShowEditProjectModal] = useState(false);
   const [showApproveModal, setShowApproveModal] = useState(false);
+  const [showVersionHistoryModal, setShowVersionHistoryModal] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
   const [accountModalTab, setAccountModalTab] = useState<AccountModalTab>('password');
   const [showPrintModal, setShowPrintModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showMigrationModal, setShowMigrationModal] = useState(false);
+  const [showGlobalSearch, setShowGlobalSearch] = useState(false);
+  const [ledgerSearchPrefill, setLedgerSearchPrefill] = useState<{
+    query: string;
+    nonce: number;
+  }>({ query: '', nonce: 0 });
+  const [vendorSearchPrefill, setVendorSearchPrefill] = useState<{
+    query: string;
+    nonce: number;
+  }>({ query: '', nonce: 0 });
+  const [journalSearchPrefill, setJournalSearchPrefill] = useState<{
+    query: string;
+    nonce: number;
+  }>({ query: '', nonce: 0 });
+  const [pipelineSearchPrefill, setPipelineSearchPrefill] = useState<{
+    query: string;
+    nonce: number;
+  }>({ query: '', nonce: 0 });
   const [pendingAccountApprovals, setPendingAccountApprovals] = useState<number>(0);
   const [pendingDualControlCount, setPendingDualControlCount] = useState<number>(0);
+  const [activityFeed, setActivityFeed] = useState<ActivityNotificationItem[]>([]);
+  const [unreadActivityCount, setUnreadActivityCount] = useState<number>(0);
+  const [liveStreamConnected, setLiveStreamConnected] = useState<boolean>(false);
+  const [liveActivityBanner, setLiveActivityBanner] = useState<ActivityNotificationItem | null>(
+    null,
+  );
+  const onLoadInitialDataRef = useRef(onLoadInitialData);
+  const loadPipelineRef = useRef(ecosystem.loadPipeline);
+  const bumpDualControlRevisionRef = useRef(ecosystem.bumpDualControlRevision);
+  useEffect(() => {
+    onLoadInitialDataRef.current = onLoadInitialData;
+  }, [onLoadInitialData]);
+  useEffect(() => {
+    loadPipelineRef.current = ecosystem.loadPipeline;
+  }, [ecosystem.loadPipeline]);
+  useEffect(() => {
+    bumpDualControlRevisionRef.current = ecosystem.bumpDualControlRevision;
+  }, [ecosystem.bumpDualControlRevision]);
+
+  useEffect(() => {
+    const handleGlobalSearchShortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowGlobalSearch((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalSearchShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalSearchShortcut);
+  }, []);
+
+  // Hydrate recent activity logs and open real-time SSE stream with Bearer auth
+  useEffect(() => {
+    if (!authToken) {
+      setActivityFeed([]);
+      setLiveStreamConnected(false);
+      return;
+    }
+    let cancelled = false;
+    let reconnectTimer: number | undefined;
+    let activeController: AbortController | null = null;
+
+    const loadInitialFeed = async () => {
+      try {
+        const res = await apiFetch('/api/notifications/activity?limit=40');
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: ActivityNotificationItem[] };
+        if (!cancelled && Array.isArray(data.items)) {
+          setActivityFeed(data.items);
+        }
+      } catch {
+        // Ignore transient activity load failure
+      }
+    };
+
+    const connectStream = async () => {
+      if (cancelled) return;
+      activeController = new AbortController();
+      try {
+        const res = await fetch('/api/notifications/stream', {
+          headers: { Authorization: `Bearer ${authToken}` },
+          signal: activeController.signal,
+        });
+        if (!res.ok || !res.body) {
+          throw new Error(`Stream status ${res.status}`);
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (!cancelled) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split(/\r?\n\r?\n/);
+          buffer = frames.pop() ?? '';
+
+          for (const frame of frames) {
+            const lines = frame.split(/\r?\n/);
+            let eventType = 'message';
+            const dataLines: string[] = [];
+            for (const line of lines) {
+              if (line.startsWith(':')) continue;
+              if (line.startsWith('event:')) {
+                eventType = line.slice(6).trim();
+              } else if (line.startsWith('data:')) {
+                dataLines.push(line.slice(5).trim());
+              }
+            }
+            if (eventType === 'connected') {
+              if (!cancelled) setLiveStreamConnected(true);
+              continue;
+            }
+            if (dataLines.length === 0) continue;
+            try {
+              const parsed = JSON.parse(dataLines.join('\n')) as ActivityNotificationItem;
+              if (!parsed?.id) continue;
+              if (!cancelled) {
+                setActivityFeed((prev) =>
+                  prev.some((existing) => existing.id === parsed.id)
+                    ? prev
+                    : [parsed, ...prev].slice(0, 60),
+                );
+                if (parsed.actorUsername !== currentUser.username) {
+                  setUnreadActivityCount((c) => c + 1);
+                  setLiveActivityBanner(parsed);
+                  if (
+                    parsed.category === 'dual_control' ||
+                    parsed.category === 'project_rab' ||
+                    parsed.category === 'pipeline'
+                  ) {
+                    bumpDualControlRevisionRef.current();
+                    void onLoadInitialDataRef.current();
+                    void loadPipelineRef.current();
+                  }
+                } else if (
+                  parsed.outcome === 'approved' ||
+                  parsed.outcome === 'rejected' ||
+                  parsed.outcome === 'revision'
+                ) {
+                  setLiveActivityBanner(parsed);
+                }
+              }
+            } catch {
+              // Ignore malformed SSE JSON payload
+            }
+          }
+        }
+      } catch {
+        // Reconnect below if not cancelled
+      } finally {
+        if (!cancelled) {
+          setLiveStreamConnected(false);
+          reconnectTimer = window.setTimeout(() => {
+            void connectStream();
+          }, 3500);
+        }
+      }
+    };
+
+    void loadInitialFeed();
+    void connectStream();
+
+    return () => {
+      cancelled = true;
+      setLiveStreamConnected(false);
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      if (activeController) activeController.abort();
+    };
+  }, [authToken, apiFetch, currentUser.username]);
 
   useEffect(() => {
     if (!perms.canCreatePendingUsers && !perms.canReviewPendingUsers) {
@@ -195,12 +403,22 @@ function AppWorkspace({
   }, [activeProject, dbState, ecosystem.projectSummaryById, language]);
 
   // Stable UI callbacks to prevent cascading re-renders across heavy charts/tables
+  const handleSelectProject = useCallback(
+    (projectId: string) => {
+      nav.setProjectLocation(projectId);
+    },
+    [nav],
+  );
+
   const handleSelectAlertTarget = useCallback(
     (projectId: string, view: ActiveView) => {
-      setActiveProjectId(projectId);
-      setActiveView(sanitizeViewForRole(currentUser.role, view));
+      nav.navigate({
+        view: sanitizeViewForRole(currentUser.role, view),
+        projectId,
+        detail: null,
+      });
     },
-    [currentUser.role, setActiveProjectId],
+    [currentUser.role, nav],
   );
 
   const handleOpenMobileNav = useCallback(() => setMobileNavOpen(true), []);
@@ -210,9 +428,11 @@ function AppWorkspace({
     setShowNewProjectModal(true);
   }, [perms.canCreateOrDeleteProject]);
   const handleOpenEditProject = useCallback(() => {
-    if (!perms.canManageRabStructure) return;
+    const canEditDraft =
+      Boolean(activeProject?.isPipelineDraft) && perms.canManagePipeline;
+    if (!perms.canManageRabStructure && !canEditDraft) return;
     setShowEditProjectModal(true);
-  }, [perms.canManageRabStructure]);
+  }, [perms.canManageRabStructure, perms.canManagePipeline, activeProject?.isPipelineDraft]);
   const handleOpenApproveModal = useCallback(() => {
     if (!perms.canApproveRabAndDocuments) return;
     setShowApproveModal(true);
@@ -237,6 +457,7 @@ function AppWorkspace({
       onUpdateDbState(result.dbState);
       ecosystem.setAccountingState(result.accountingState);
       ecosystem.setLoanLedgerState(result.loanLedgerState);
+      void ecosystem.loadPipeline();
       setActiveProjectId((prev) => {
         if (prev && result.dbState.projects.some((p) => p.id === prev)) return prev;
         return result.dbState.projects[0]?.id || '';
@@ -255,6 +476,7 @@ function AppWorkspace({
       onUpdateDbState(result.dbState);
       ecosystem.setAccountingState(result.accountingState);
       ecosystem.setLoanLedgerState(result.loanLedgerState);
+      void ecosystem.loadPipeline();
       setActiveProjectId((prev) => {
         if (prev && result.dbState.projects.some((p) => p.id === prev)) return prev;
         return result.dbState.projects[0]?.id || '';
@@ -277,31 +499,77 @@ function AppWorkspace({
 
   const handleUpdateProject = useCallback(
     async (updated: RabProject) => {
-      const res = await apiFetch(`/api/projects/${updated.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updated),
-      });
-      if (!res.ok) {
-        const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(errBody?.error || t.app.errUpdateProject);
+      const mutationType =
+        nav.location.view === 'rab' ? 'project_material_volume' : 'project_progress';
+      const changeSummary = `${updated.code} · ${
+        mutationType === 'project_material_volume'
+          ? t.offlineFirst.summaryRabVolumeEdit
+          : t.offlineFirst.summaryProgressEdit
+      }`;
+
+      if (offlineSync && !offlineSync.isDeviceOnline) {
+        await offlineSync.enqueueOfflineProjectUpdate({
+          project: updated,
+          type: mutationType,
+          changedSummary: changeSummary,
+        });
+        return;
       }
-      const body = (await res.json()) as
-        | RabProject
-        | { pendingApproval?: boolean; message?: string; project?: RabProject };
-      const saved =
-        'project' in body && body.project ? body.project : (body as RabProject);
-      onUpdateDbState((prev) =>
-        prev
-          ? { ...prev, projects: prev.projects.map((p) => (p.id === saved.id ? saved : p)) }
-          : prev,
-      );
-      if ('pendingApproval' in body && body.pendingApproval) {
-        ecosystem.emitDualControlNotice(body.message || t.app.dcProjectUpdateSubmitted);
-        ecosystem.bumpDualControlRevision();
+
+      try {
+        const res = await apiFetch(`/api/projects/${updated.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updated),
+        });
+        if (!res.ok) {
+          const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+          throw new Error(errBody?.error || t.app.errUpdateProject);
+        }
+        const body = (await res.json()) as
+          | RabProject
+          | {
+              pendingApproval?: boolean;
+              message?: string;
+              project?: RabProject;
+              pipelineDeal?: PipelineDeal;
+            };
+        const saved =
+          'project' in body && body.project ? body.project : (body as RabProject);
+        onUpdateDbState((prev) =>
+          prev
+            ? { ...prev, projects: prev.projects.map((p) => (p.id === saved.id ? saved : p)) }
+            : prev,
+        );
+        if ('pipelineDeal' in body && body.pipelineDeal) {
+          ecosystem.upsertPipelineDeal(body.pipelineDeal);
+        }
+        if ('pendingApproval' in body && body.pendingApproval) {
+          ecosystem.emitDualControlNotice(body.message || t.app.dcProjectUpdateSubmitted);
+          ecosystem.bumpDualControlRevision();
+        }
+      } catch (err) {
+        if (offlineSync && isLikelyNetworkError(err)) {
+          await offlineSync.enqueueOfflineProjectUpdate({
+            project: updated,
+            type: mutationType,
+            changedSummary: changeSummary,
+          });
+          return;
+        }
+        throw err;
       }
     },
-    [apiFetch, ecosystem, onUpdateDbState, t.app],
+    [
+      apiFetch,
+      ecosystem,
+      nav.location.view,
+      offlineSync,
+      onUpdateDbState,
+      t.app,
+      t.offlineFirst.summaryProgressEdit,
+      t.offlineFirst.summaryRabVolumeEdit,
+    ],
   );
 
   const handleApproveProject = useCallback(
@@ -364,10 +632,9 @@ function AppWorkspace({
         ecosystem.emitDualControlNotice(body.message || t.app.dcProjectCreateSubmitted);
         ecosystem.bumpDualControlRevision();
       }
-      setActiveProjectId(created.id);
-      setActiveView('rab');
+      nav.navigate({ view: 'rab', projectId: created.id, detail: null });
     },
-    [apiFetch, ecosystem, onUpdateDbState, setActiveProjectId, t.app],
+    [apiFetch, ecosystem, nav, onUpdateDbState, t.app],
   );
 
   const handleDuplicateProject = useCallback(
@@ -587,6 +854,9 @@ function AppWorkspace({
       if (payload.loanLedgerState) {
         ecosystem.setLoanLedgerState(payload.loanLedgerState);
       }
+      if (payload.pipelineDeals) {
+        ecosystem.setPipelineDeals(payload.pipelineDeals);
+      }
       ecosystem.bumpDualControlRevision();
     },
     [ecosystem, onUpdateDbState, setActiveProjectId],
@@ -606,6 +876,7 @@ function AppWorkspace({
     if (data.accountingState) {
       ecosystem.setAccountingState(data.accountingState);
     }
+    void ecosystem.loadPipeline();
     setActiveProjectId(data.projects[0]?.id || '');
     ecosystem.bumpDualControlRevision();
   }, [apiFetch, ecosystem, onResetDbState, setActiveProjectId]);
@@ -690,7 +961,7 @@ function AppWorkspace({
         onSelectView={navigateSafely}
         projects={dbState.projects}
         activeProjectId={activeProject?.id || ''}
-        onSelectProject={setActiveProjectId}
+        onSelectProject={handleSelectProject}
         onOpenNewProject={handleOpenNewProject}
         onResetDemo={handleResetDemo}
         currentUser={currentUser}
@@ -698,6 +969,9 @@ function AppWorkspace({
         pendingDualControlCount={pendingDualControlCount}
         onOpenAccountModal={handleOpenAccountModal}
         onOpenBackupModal={isAdmin ? handleOpenBackupModal : undefined}
+        onOpenMigrationModal={isAdmin ? handleOpenMigrationModal : undefined}
+        onSyncAllModules={isAdmin ? ecosystem.syncAllModules : undefined}
+        syncingAll={allModulesSyncing}
         onLogout={onLogout}
         mobileOpen={mobileNavOpen}
         onCloseMobile={handleCloseMobileNav}
@@ -709,9 +983,16 @@ function AppWorkspace({
           activeProject={activeProject}
           currentUser={currentUser}
           alerts={portfolioAlerts}
+          activityFeed={activityFeed}
+          unreadActivityCount={unreadActivityCount}
+          liveStreamConnected={liveStreamConnected}
+          onMarkActivitiesRead={() => setUnreadActivityCount(0)}
           syncStatus={headerSyncStatus}
+          returnDashboardView={queueReturnView}
+          onNavigate={navigateSafely}
           onSelectAlertTarget={handleSelectAlertTarget}
           onOpenMobileNav={handleOpenMobileNav}
+          onOpenGlobalSearch={() => setShowGlobalSearch(true)}
           onExportCsv={handleExportCsv}
           onOpenPrintReport={handleOpenPrintReport}
           onOpenNewProject={handleOpenNewProject}
@@ -719,7 +1000,113 @@ function AppWorkspace({
           onLogout={onLogout}
         />
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 no-print">
+        <main className={`mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 ${showPrintModal ? 'no-print' : ''}`}>
+          {offlineSync && (!offlineSync.isDeviceOnline || offlineSync.isUsingCachedData) && (
+            <div
+              role="status"
+              className="mb-5 flex flex-col gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 sm:flex-row sm:items-center sm:justify-between no-print"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                {!offlineSync.isDeviceOnline ? (
+                  <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                ) : (
+                  <CloudOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                )}
+                <div className="min-w-0">
+                  <span className="font-semibold">{t.offlineFirst.bannerOfflineTitle}: </span>
+                  <span>
+                    {offlineSync.isDeviceOnline && offlineSync.pendingCount > 0
+                      ? t.offlineFirst.bannerPendingOnlineBody(offlineSync.pendingCount)
+                      : t.offlineFirst.bannerOfflineBody(offlineSync.pendingCount)}
+                  </span>
+                </div>
+              </div>
+              {offlineSync.isDeviceOnline && offlineSync.pendingCount > 0 && (
+                <button
+                  type="button"
+                  disabled={offlineSync.isSyncingQueue}
+                  onClick={() => void offlineSync.syncQueueNow()}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-900 disabled:opacity-60 whitespace-nowrap"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${offlineSync.isSyncingQueue ? 'animate-spin' : ''}`}
+                  />
+                  {t.offlineFirst.bannerSyncNowBtn}
+                </button>
+              )}
+            </div>
+          )}
+
+          {offlineSync &&
+            offlineSync.isDeviceOnline &&
+            offlineSync.lastAutoSyncedCount > 0 && (
+              <div
+                role="status"
+                className="mb-5 flex items-center justify-between gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-950 no-print"
+              >
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  <div className="min-w-0">
+                    <span className="font-semibold">{t.offlineFirst.bannerAutoSyncedTitle}: </span>
+                    <span>{t.offlineFirst.bannerAutoSyncedBody(offlineSync.lastAutoSyncedCount)}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={offlineSync.clearAutoSyncBanner}
+                  aria-label={t.common.close}
+                  className="rounded-lg p-1 text-emerald-800 hover:bg-emerald-100 shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+          {liveActivityBanner && (
+            <div
+              role="status"
+              className={`mb-5 flex flex-col gap-2.5 rounded-xl border px-4 py-3 text-xs sm:flex-row sm:items-center sm:justify-between no-print ${
+                liveActivityBanner.outcome === 'approved'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+                  : liveActivityBanner.outcome === 'rejected'
+                    ? 'border-rose-200 bg-rose-50 text-rose-950'
+                    : liveActivityBanner.outcome === 'revision'
+                      ? 'border-indigo-200 bg-indigo-50 text-indigo-950'
+                      : 'border-slate-200 bg-white text-slate-900'
+              }`}
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                {liveActivityBanner.outcome === 'approved' ? (
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                ) : liveActivityBanner.outcome === 'rejected' ? (
+                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+                ) : liveActivityBanner.outcome === 'revision' ? (
+                  <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" />
+                ) : (
+                  <Bell className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
+                )}
+                <div className="min-w-0">
+                  <span className="font-semibold">{t.activityFeed.liveBannerTitle}: </span>
+                  <span className="font-medium">{liveActivityBanner.targetName}</span>
+                  {liveActivityBanner.summaryDetail && (
+                    <span className="text-slate-700"> — {liveActivityBanner.summaryDetail}</span>
+                  )}
+                  <span className="ml-1.5 font-mono text-[11px] opacity-75">
+                    (@{liveActivityBanner.actorUsername})
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLiveActivityBanner(null)}
+                aria-label={t.activityFeed.dismissBannerAria}
+                className="self-end rounded-lg p-1 hover:bg-black/5 sm:self-auto shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
           {ecosystem.dualControlNotice && (
             <div
               role="status"
@@ -777,18 +1164,56 @@ function AppWorkspace({
               </div>
             )}
 
+          {safeActiveView === 'pipeline' && perms.canViewPipeline && (
+            <PipelineView
+              deals={ecosystem.pipelineDeals}
+              nextProspectCode={ecosystem.pipelineNextCode}
+              projects={dbState.projects}
+              unitPrices={dbState.unitPrices}
+              ahspRecipes={dbState.ahspRecipes}
+              currentUser={currentUser}
+              apiFetch={apiFetch}
+              initialSearchQuery={pipelineSearchPrefill.query}
+              searchSyncKey={pipelineSearchPrefill.nonce}
+              onCreateDeal={ecosystem.createPipelineDeal}
+              onUpdateDeal={ecosystem.updatePipelineDeal}
+              onDeleteDeal={ecosystem.deletePipelineDeal}
+              onUploadAttachment={ecosystem.uploadPipelineAttachment}
+              onCreateRabDraft={ecosystem.createPipelineRabDraft}
+              onConvertWon={ecosystem.convertPipelineWon}
+              onOpenRabProject={(projectId) => {
+                nav.navigate({
+                  view: perms.isPmExclusiveMode ? 'pm_overview' : 'rab',
+                  projectId,
+                  detail: null,
+                });
+              }}
+            />
+          )}
+
+          {safeActiveView === 'hr_payroll' && perms.canViewHrDirectory && (
+            <HrPayrollView
+              currentUser={currentUser}
+              projects={dbState.projects}
+              apiFetch={apiFetch}
+            />
+          )}
+
           {safeActiveView === 'fin_dashboard' && accountingState && accountingSummary && (
             <AccountingDashboardView
               accounting={accountingState}
               projects={dbState.projects.filter(isApprovedRecord)}
               portfolioSummaries={portfolioSummaries}
               accountingSummary={accountingSummary}
+              unitPrices={dbState.unitPrices}
+              ahspRecipes={dbState.ahspRecipes}
+              pipelineDeals={ecosystem.pipelineDeals}
               activeProjectId={activeProject?.id || ''}
               userRole={currentUser.role}
               loanLedgerState={loanLedgerState}
               loanLedgerSyncing={loanLedgerSyncing}
               syncingAll={allModulesSyncing}
-              onSelectProject={setActiveProjectId}
+              onSelectProject={handleSelectProject}
               onAddLoan={ecosystem.addLoan}
               onUpdateLoan={ecosystem.updateLoan}
               onDeleteLoan={ecosystem.deleteLoan}
@@ -798,46 +1223,114 @@ function AppWorkspace({
               onOpenMigrationModal={isAdmin ? handleOpenMigrationModal : undefined}
               onNavigate={navigateSafely}
               onUpdateCompanyName={ecosystem.updateCompanyName}
-            />
-          )}
-
-          {safeActiveView === 'fin_capital' && accountingState && accountingSummary && (
-            <InitialCapitalView
-              accounting={accountingState}
-              accountingSummary={accountingSummary}
-              canManage={isAdmin}
-              onAddCapital={ecosystem.addCapital}
-              onUpdateCapital={ecosystem.updateCapital}
-              onDeleteCapital={ecosystem.deleteCapital}
-            />
-          )}
-
-          {safeActiveView === 'fin_income' && accountingState && (
-            <CompanyIncomeView
-              accounting={accountingState}
-              projects={dbState.projects.filter(isApprovedRecord)}
-              canManage={isAdmin}
-              onAddIncome={ecosystem.addIncome}
-              onUpdateIncome={ecosystem.updateIncome}
-              onDeleteIncome={ecosystem.deleteIncome}
-            />
-          )}
-
-          {safeActiveView === 'fin_expense' && accountingState && accountingSummary && (
-            <CompanyExpenseView
-              accounting={accountingState}
-              projects={dbState.projects.filter(isApprovedRecord)}
-              accountingSummary={accountingSummary}
-              canManage={isAdmin}
+              currentUser={currentUser}
               apiFetch={apiFetch}
-              onAddExpense={ecosystem.addExpense}
-              onUpdateExpense={ecosystem.updateExpense}
-              onDeleteExpense={ecosystem.deleteExpense}
+              dualControlRevision={ecosystem.dualControlRevision}
+              onPendingCountChange={setPendingDualControlCount}
+              onDualControlApplied={handleDualControlApplied}
             />
           )}
 
-          {safeActiveView === 'fin_periods' && accountingState && (
-            <PeriodLedgerView accounting={accountingState} loanLedgerState={loanLedgerState} />
+          {(safeActiveView === 'fin_ledger' ||
+            safeActiveView === 'fin_income' ||
+            safeActiveView === 'fin_expense' ||
+            safeActiveView === 'fin_periods') &&
+            accountingState &&
+            accountingSummary && (
+              <GeneralLedgerHubView
+                accounting={accountingState}
+                projects={dbState.projects.filter(isApprovedRecord)}
+                accountingSummary={accountingSummary}
+                loanLedgerState={loanLedgerState}
+                canManage={isAdmin}
+                initialTab={
+                  safeActiveView === 'fin_income'
+                    ? 'income'
+                    : safeActiveView === 'fin_expense'
+                      ? 'expense'
+                      : safeActiveView === 'fin_periods'
+                        ? 'periods'
+                        : (nav.location.ledgerTab as GeneralLedgerTab | undefined) || 'income'
+                }
+                initialSearchQuery={ledgerSearchPrefill.query}
+                searchSyncKey={ledgerSearchPrefill.nonce}
+                onTabChange={(tab) => {
+                  nav.setLedgerTabLocation(tab, 'fin_ledger');
+                }}
+                onClearSearchPrefill={() => setLedgerSearchPrefill({ query: '', nonce: 0 })}
+                apiFetch={apiFetch}
+                onAddIncome={ecosystem.addIncome}
+                onUpdateIncome={ecosystem.updateIncome}
+                onDeleteIncome={ecosystem.deleteIncome}
+                onAddExpense={ecosystem.addExpense}
+                onUpdateExpense={ecosystem.updateExpense}
+                onDeleteExpense={ecosystem.deleteExpense}
+              />
+            )}
+
+          {safeActiveView === 'fin_vendors' && accountingState && (
+            <VendorDirectoryView
+              accounting={accountingState}
+              projects={dbState.projects.filter(isApprovedRecord)}
+              unitPrices={dbState.unitPrices}
+              ahspRecipes={dbState.ahspRecipes}
+              canManage={isAdmin}
+              initialSearchQuery={vendorSearchPrefill.query}
+              searchSyncKey={vendorSearchPrefill.nonce}
+              onAddVendor={ecosystem.addVendor}
+              onUpdateVendor={ecosystem.updateVendor}
+              onDeleteVendor={ecosystem.deleteVendor}
+            />
+          )}
+
+          {(safeActiveView === 'fin_coa_journal' || safeActiveView === 'fin_capital') &&
+            accountingState &&
+            accountingSummary && (
+              <CoaJournalView
+                accounting={accountingState}
+                accountingSummary={accountingSummary}
+                projects={dbState.projects.filter(isApprovedRecord)}
+                loanLedgerState={loanLedgerState}
+                canManage={isAdmin}
+                initialTab={
+                  safeActiveView === 'fin_capital' ? 'equity' : nav.location.coaTab || 'coa'
+                }
+                onTabChange={(tab) => nav.setCoaTabLocation(tab)}
+                initialJournalSearch={journalSearchPrefill.query}
+                journalSearchSyncKey={journalSearchPrefill.nonce}
+                onAddCapital={ecosystem.addCapital}
+                onUpdateCapital={ecosystem.updateCapital}
+                onDeleteCapital={ecosystem.deleteCapital}
+                onAddCoaAccount={ecosystem.addCoaAccount}
+                onUpdateCoaAccount={ecosystem.updateCoaAccount}
+                onDeleteCoaAccount={ecosystem.deleteCoaAccount}
+                onAddJournalEntry={ecosystem.addJournalEntry}
+                onUpdateJournalEntry={ecosystem.updateJournalEntry}
+                onDeleteJournalEntry={ecosystem.deleteJournalEntry}
+              />
+            )}
+
+          {safeActiveView === 'fin_statements' && accountingState && (
+            <FinancialStatementsView
+              accounting={accountingState}
+              projects={dbState.projects.filter(isApprovedRecord)}
+              portfolioSummaries={portfolioSummaries}
+              unitPrices={dbState.unitPrices}
+              ahspRecipes={dbState.ahspRecipes}
+              loanLedgerState={loanLedgerState}
+              currentUser={currentUser}
+            />
+          )}
+
+          {safeActiveView === 'fin_tax' && accountingState && (
+            <TaxRecapView
+              accounting={accountingState}
+              projects={dbState.projects.filter(isApprovedRecord)}
+              unitPrices={dbState.unitPrices}
+              ahspRecipes={dbState.ahspRecipes}
+              canManage={isAdmin}
+              onUpdateTransactionTaxTag={ecosystem.updateTransactionTaxTag}
+            />
           )}
 
           {safeActiveView === 'fin_reports' && accountingState && accountingSummary && (
@@ -846,17 +1339,26 @@ function AppWorkspace({
               projects={dbState.projects.filter(isApprovedRecord)}
               portfolioSummaries={portfolioSummaries}
               accountingSummary={accountingSummary}
+              currentUser={currentUser}
             />
           )}
 
           {safeActiveView === 'dashboard' && activeSummary && (
             <DashboardView
               summary={activeSummary}
+              alerts={portfolioAlerts}
               canEditProject={perms.canManageRabStructure}
               canApprove={perms.canApproveRabAndDocuments}
               onNavigate={navigateSafely}
+              onSelectAlertTarget={handleSelectAlertTarget}
               onOpenEditProject={handleOpenEditProject}
               onOpenApproveModal={handleOpenApproveModal}
+              onOpenVersionHistory={() => setShowVersionHistoryModal(true)}
+              currentUser={currentUser}
+              apiFetch={apiFetch}
+              dualControlRevision={ecosystem.dualControlRevision}
+              onPendingCountChange={setPendingDualControlCount}
+              onDualControlApplied={handleDualControlApplied}
             />
           )}
 
@@ -865,12 +1367,24 @@ function AppWorkspace({
               summary={activeSummary}
               unitPrices={dbState.unitPrices}
               ahspRecipes={dbState.ahspRecipes}
-              canEdit={perms.canManageRabStructure}
+              canEdit={
+                perms.canManageRabStructure ||
+                (Boolean(activeProject?.isPipelineDraft) && perms.canManagePipeline)
+              }
               canApprove={perms.canApproveRabAndDocuments}
+              linkedPipelineDeal={
+                activeProject?.pipelineDealId
+                  ? ecosystem.pipelineDeals.find((d) => d.id === activeProject.pipelineDealId)
+                  : undefined
+              }
+              onBackToPipeline={
+                activeProject?.isPipelineDraft ? () => navigateSafely('pipeline') : undefined
+              }
               onUpdateProject={handleUpdateProject}
               onOpenEditProject={handleOpenEditProject}
               onOpenApproveModal={handleOpenApproveModal}
               onOpenImportModal={handleOpenImportModal}
+              onOpenVersionHistory={() => setShowVersionHistoryModal(true)}
             />
           )}
 
@@ -879,6 +1393,7 @@ function AppWorkspace({
               ahspRecipes={dbState.ahspRecipes}
               unitPrices={dbState.unitPrices}
               projects={dbState.projects}
+              vendors={accountingState?.vendors || []}
               regionalIndex={activeProject?.regionalIndex || 1}
               userRole={currentUser.role}
               onCreateAhsp={handleCreateAhsp}
@@ -892,6 +1407,7 @@ function AppWorkspace({
               unitPrices={dbState.unitPrices}
               ahspRecipes={dbState.ahspRecipes}
               projects={dbState.projects}
+              vendors={accountingState?.vendors || []}
               canEdit={perms.canManageMasterData}
               onUpdateUnitPrice={handleUpdateUnitPrice}
               onCreateUnitPrice={handleCreateUnitPrice}
@@ -917,7 +1433,7 @@ function AppWorkspace({
                 currentUser={currentUser}
                 apiFetch={apiFetch}
                 reconciliationByProjectId={reconciliationByProjectId}
-                onSelectProject={setActiveProjectId}
+                onSelectProject={handleSelectProject}
                 onNavigate={navigateSafely}
                 onUpdateProject={handleUpdateProject}
                 onProjectSaved={handleProjectSaved}
@@ -933,6 +1449,10 @@ function AppWorkspace({
             <DualControlQueueView
               currentUser={currentUser}
               apiFetch={apiFetch}
+              returnView={queueReturnView}
+              onBackToDashboard={() =>
+                nav.canGoBack ? nav.goBack() : navigateSafely(queueReturnView)
+              }
               onPendingCountChange={setPendingDualControlCount}
               onDualControlApplied={handleDualControlApplied}
             />
@@ -967,12 +1487,18 @@ function AppWorkspace({
         />
       )}
 
-      {showEditProjectModal && perms.canManageRabStructure && activeProject && (
+      {showEditProjectModal &&
+        (perms.canManageRabStructure ||
+          (Boolean(activeProject?.isPipelineDraft) && perms.canManagePipeline)) &&
+        activeProject && (
         <EditProjectModal
           project={activeProject}
           canDelete={isAdmin && dbState.projects.length > 1}
           canDuplicate={perms.canCreateOrDeleteProject}
-          canSave={perms.canManageRabStructure}
+          canSave={
+            perms.canManageRabStructure ||
+            (Boolean(activeProject.isPipelineDraft) && perms.canManagePipeline)
+          }
           onClose={() => setShowEditProjectModal(false)}
           onSaveProject={handleUpdateProject}
           onDuplicateProject={handleDuplicateProject}
@@ -1002,7 +1528,26 @@ function AppWorkspace({
       )}
 
       {showPrintModal && activeSummary && (
-        <PrintReportView summary={activeSummary} onClose={() => setShowPrintModal(false)} />
+        <PrintReportView
+          summary={activeSummary}
+          companyName={accountingState?.companyName}
+          currentUser={currentUser}
+          onClose={() => setShowPrintModal(false)}
+        />
+      )}
+
+      {showVersionHistoryModal && activeProject && (
+        <RabVersionHistoryModal
+          project={activeProject}
+          unitPrices={dbState.unitPrices}
+          ahspRecipes={dbState.ahspRecipes}
+          currentUser={currentUser}
+          companyName={accountingState?.companyName}
+          canRecordRevision={isAdmin || currentUser.role === 'Estimator'}
+          apiFetch={apiFetch}
+          onProjectSaved={handleProjectSaved}
+          onClose={() => setShowVersionHistoryModal(false)}
+        />
       )}
 
       {showImportModal && perms.canImportDocuments && activeProject && (
@@ -1025,6 +1570,56 @@ function AppWorkspace({
           onMigrationApplied={handleMigrationApplied}
         />
       )}
+
+      <GlobalSearchModal
+        open={showGlobalSearch}
+        onClose={() => setShowGlobalSearch(false)}
+        userRole={currentUser.role}
+        projects={dbState.projects}
+        pipelineDeals={ecosystem.pipelineDeals}
+        hrEmployees={ecosystem.hrEmployees}
+        accounting={accountingState}
+        onSelectResult={(selection: GlobalSearchSelection) => {
+          if (selection.kind === 'hr_employee') {
+            nav.navigate({
+              view: 'hr_payroll',
+              detail: {
+                kind: 'hr_employee',
+                id: selection.employeeId,
+                label: selection.fullName,
+              },
+            });
+            return;
+          }
+          if (selection.kind === 'pipeline') {
+            setPipelineSearchPrefill((prev) => ({ query: selection.query, nonce: prev.nonce + 1 }));
+            nav.navigate({ view: 'pipeline', detail: null });
+            return;
+          }
+          if (selection.kind === 'project') {
+            nav.navigate({
+              view: perms.isPmExclusiveMode ? 'pm_overview' : 'rab',
+              projectId: selection.projectId,
+              detail: null,
+            });
+            return;
+          }
+          if (perms.isPmExclusiveMode || currentUser.role === 'HR') return;
+          if (selection.kind === 'vendor') {
+            setVendorSearchPrefill((prev) => ({ query: selection.query, nonce: prev.nonce + 1 }));
+            nav.navigate({ view: 'fin_vendors', detail: null });
+          } else if (selection.kind === 'income') {
+            setLedgerSearchPrefill((prev) => ({ query: selection.query, nonce: prev.nonce + 1 }));
+            nav.navigate({ view: 'fin_ledger', ledgerTab: 'income', detail: null });
+          } else if (selection.kind === 'expense') {
+            setLedgerSearchPrefill((prev) => ({ query: selection.query, nonce: prev.nonce + 1 }));
+            nav.navigate({ view: 'fin_ledger', ledgerTab: 'expense', detail: null });
+          } else if (selection.kind === 'journal') {
+            setJournalSearchPrefill((prev) => ({ query: selection.query, nonce: prev.nonce + 1 }));
+            nav.navigate({ view: 'fin_coa_journal', coaTab: 'journal', detail: null });
+          }
+        }}
+      />
     </div>
   );
 }
@@ -1041,11 +1636,13 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string>('');
   const [logoutSummary, setLogoutSummary] = useState<LogoutSummaryInfo | null>(null);
+  const [offlineCacheAt, setOfflineCacheAt] = useState<string | null>(null);
 
   const clearSession = useCallback(() => {
     setAuthToken(null);
     setCurrentUser(null);
     setDbState(null);
+    setOfflineCacheAt(null);
   }, []);
 
   const apiFetch = useCallback(
@@ -1053,6 +1650,9 @@ export default function App() {
       const headers = new Headers(init?.headers);
       if (authToken) {
         headers.set('Authorization', `Bearer ${authToken}`);
+      }
+      if (typeof init?.body === 'string' && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
       }
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (tz && !headers.has('X-Client-Timezone')) {
@@ -1062,6 +1662,10 @@ export default function App() {
       if (res.status === 401) {
         clearSession();
         throw new Error(t.errors.sessionExpired);
+      }
+      const method = (init?.method || 'GET').toUpperCase();
+      if (res.ok && method !== 'GET' && method !== 'HEAD') {
+        window.dispatchEvent(new CustomEvent('rancangrab:supabase-sync-ping'));
       }
       return res;
     },
@@ -1104,11 +1708,25 @@ export default function App() {
       if (!res.ok) throw new Error(t.errors.failedLoadRabState);
       const data = (await res.json()) as RabDatabaseState;
       setDbState(data);
+      setOfflineCacheAt(null);
       setActiveProjectId((prev) => {
         if (prev && data.projects.some((p) => p.id === prev)) return prev;
         return data.projects[0]?.id || '';
       });
     } catch (err) {
+      if (isLikelyNetworkError(err)) {
+        const cached = await loadCachedRabState(currentUser.id);
+        if (cached?.data) {
+          setDbState(cached.data);
+          setOfflineCacheAt(cached.updatedAt);
+          setError(null);
+          setActiveProjectId((prev) => {
+            if (prev && cached.data.projects.some((p) => p.id === prev)) return prev;
+            return cached.data.projects[0]?.id || '';
+          });
+          return;
+        }
+      }
       setError(err instanceof Error ? err.message : t.errors.genericLoadError);
     } finally {
       setLoading(false);
@@ -1122,34 +1740,48 @@ export default function App() {
     setError(null);
   }, []);
 
-  const handleLogout = useCallback(async () => {
-    const exitingUser = currentUser;
-    if (authToken) {
-      try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        await fetch('/api/auth/logout', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${authToken}`,
-            ...(tz ? { 'X-Client-Timezone': tz } : {}),
-          },
+  const handleLogout = useCallback(
+    async (reason: 'manual' | 'idle_timeout' = 'manual') => {
+      const exitingUser = currentUser;
+      const activeToken = authToken;
+      if (exitingUser) {
+        const nowTime = new Date().toLocaleTimeString(intlLocale, {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
         });
-      } catch {
-        // Ignore network errors during logout
+        setLogoutSummary({
+          loggedOutAt: nowTime,
+          reason,
+        });
       }
-    }
-    if (exitingUser) {
-      const nowTime = new Date().toLocaleTimeString(intlLocale, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
-      setLogoutSummary({
-        loggedOutAt: nowTime,
-      });
-    }
-    clearSession();
-  }, [authToken, currentUser, clearSession, intlLocale]);
+      // Clear local session state immediately so user returns cleanly to Sign In
+      clearSession();
+      if (activeToken) {
+        try {
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+          await fetch('/api/auth/logout', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${activeToken}`,
+              'Content-Type': 'application/json',
+              ...(tz ? { 'X-Client-Timezone': tz } : {}),
+            },
+            body: JSON.stringify({ reason }),
+          });
+        } catch {
+          // Ignore network errors during logout cleanup
+        }
+      }
+    },
+    [authToken, currentUser, clearSession, intlLocale],
+  );
+
+  const handleManualLogout = useCallback(() => handleLogout('manual'), [handleLogout]);
+
+  const handleIdleTimeoutLogout = useCallback(() => {
+    void handleLogout('idle_timeout');
+  }, [handleLogout]);
 
   if (authChecking) {
     return (
@@ -1170,10 +1802,17 @@ export default function App() {
     <UiDensityProvider>
       <FinancialEcosystemProvider
         authenticated={Boolean(authToken && currentUser)}
+        userId={currentUser.id}
         dbState={dbState}
         apiFetch={apiFetch}
         onApplySyncedDbState={setDbState}
+        onReloadDbState={loadInitialProjects}
       >
+        <IdleSessionMonitor
+          enabled={Boolean(authToken && currentUser)}
+          onIdleTimeout={handleIdleTimeoutLogout}
+          onManualLogout={handleManualLogout}
+        />
         <EcosystemBootstrap
           onMountLoad={loadInitialProjects}
           authToken={authToken}
@@ -1187,7 +1826,8 @@ export default function App() {
           onResetDbState={setDbState}
           onUpdateDbState={setDbState}
           onClearSession={clearSession}
-          onLogout={handleLogout}
+          onLogout={handleManualLogout}
+          offlineCacheAt={offlineCacheAt}
         />
       </FinancialEcosystemProvider>
     </UiDensityProvider>
@@ -1197,22 +1837,100 @@ export default function App() {
 function EcosystemBootstrap(
   props: Omit<AppWorkspaceProps, 'onLoadInitialData'> & { onMountLoad: () => Promise<void> },
 ) {
+  const { t } = useLanguage();
   const ecosystem = useFinancialEcosystem()!;
-  const { loadAccounting, loadLoanLedger } = ecosystem;
-  const { onMountLoad, currentUser } = props;
+  const {
+    loadAccounting,
+    loadLoanLedger,
+    loadPipeline,
+    loadHrPersonnel,
+    loadSupabaseStatus,
+    bumpDualControlRevision,
+  } = ecosystem;
+  const { onMountLoad, currentUser, apiFetch, dbState, activeProjectId, setActiveProjectId } = props;
   const isPmExclusive = currentUser.role === 'Project Manager';
+  const isHrRole = currentUser.role === 'HR';
 
   const loadAll = useCallback(async () => {
-    if (isPmExclusive) {
-      await onMountLoad();
+    if (isHrRole) {
+      await Promise.all([onMountLoad(), loadHrPersonnel()]);
       return;
     }
-    await Promise.all([onMountLoad(), loadAccounting(), loadLoanLedger()]);
-  }, [onMountLoad, loadAccounting, loadLoanLedger, isPmExclusive]);
+    if (isPmExclusive) {
+      await Promise.all([onMountLoad(), loadPipeline(), loadHrPersonnel()]);
+      return;
+    }
+    await Promise.all([
+      onMountLoad(),
+      loadAccounting(),
+      loadLoanLedger(),
+      loadPipeline(),
+      loadHrPersonnel(),
+    ]);
+  }, [
+    onMountLoad,
+    loadAccounting,
+    loadLoanLedger,
+    loadPipeline,
+    loadHrPersonnel,
+    isPmExclusive,
+    isHrRole,
+  ]);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
-  return <AppWorkspace {...props} onLoadInitialData={loadAll} />;
+  const refreshAllFromSupabase = useCallback(async () => {
+    const pullRes = await apiFetch('/api/integrations/supabase/pull', { method: 'POST' });
+    if (!pullRes.ok) {
+      const errBody = (await pullRes.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(errBody?.error || t.nav.controls.refreshFailed);
+    }
+    await loadAll();
+    await loadSupabaseStatus();
+    bumpDualControlRevision();
+  }, [apiFetch, bumpDualControlRevision, loadAll, loadSupabaseStatus, t.nav.controls.refreshFailed]);
+
+  const activeProject = useMemo(() => {
+    if (!dbState) return undefined;
+    return dbState.projects.find((p) => p.id === activeProjectId) || dbState.projects[0];
+  }, [dbState, activeProjectId]);
+
+  const handleOfflineProjectSynced = useCallback(
+    (saved: RabProject) => {
+      props.onUpdateDbState((prev) =>
+        prev
+          ? { ...prev, projects: prev.projects.map((p) => (p.id === saved.id ? saved : p)) }
+          : prev,
+      );
+    },
+    [props.onUpdateDbState],
+  );
+
+  return (
+    <OfflineSyncProvider
+      currentUser={currentUser}
+      dbState={dbState}
+      apiFetch={apiFetch}
+      onProjectSynced={handleOfflineProjectSynced}
+      onUpdateDbState={props.onUpdateDbState}
+      onUpsertPipelineDeal={ecosystem.upsertPipelineDeal}
+      onDualControlPending={(msg) => {
+        ecosystem.emitDualControlNotice(msg || t.app.dcProjectUpdateSubmitted);
+        bumpDualControlRevision();
+      }}
+      onReloadWorkspace={loadAll}
+    >
+      <NavigationProvider
+        userRole={currentUser.role}
+        activeProject={activeProject}
+        activeProjectId={activeProjectId}
+        onSyncProjectId={setActiveProjectId}
+        onRefreshSupabase={refreshAllFromSupabase}
+      >
+        <AppWorkspace {...props} onLoadInitialData={loadAll} />
+      </NavigationProvider>
+    </OfflineSyncProvider>
+  );
 }

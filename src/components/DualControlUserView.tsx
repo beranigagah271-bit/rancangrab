@@ -244,7 +244,7 @@ export function DualControlUserView({
       </div>
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500">
             <span className="truncate" title={t.dualControl.userView.kpiTotalRegistered}>
@@ -375,6 +375,7 @@ export function DualControlUserView({
               >
                 <option value="Estimator">{t.dualControl.userView.roleEstimatorOpt}</option>
                 <option value="Project Manager">{t.dualControl.userView.rolePmOpt}</option>
+                <option value="HR">{t.dualControl.userView.roleHrOpt}</option>
               </select>
             </div>
 
@@ -474,7 +475,7 @@ export function DualControlUserView({
                         placeholder={t.dualControl.userView.reviewNotePlaceholder}
                         className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none sm:w-56"
                       />
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           disabled={isBusy}
@@ -516,15 +517,15 @@ export function DualControlUserView({
         collapseInCompact={mode === 'checker'}
       >
         <div className="max-h-[440px] overflow-x-auto overflow-y-auto scroll-thin">
-          <table className="w-full border-collapse text-left text-xs text-slate-700">
+          <table className="w-full min-w-[780px] border-collapse text-left text-xs text-slate-700">
             <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
               <tr>
-                <th className="px-4 py-3">{t.dualControl.userView.colUser}</th>
-                <th className="px-4 py-3">{t.dualControl.userView.colRole}</th>
-                <th className="px-4 py-3">{t.dualControl.userView.colStatus}</th>
-                <th className="px-4 py-3">{t.dualControl.userView.colAuditTrail}</th>
+                <th className="min-w-[190px] px-4 py-3">{t.dualControl.userView.colUser}</th>
+                <th className="min-w-[125px] px-4 py-3">{t.dualControl.userView.colRole}</th>
+                <th className="min-w-[130px] px-4 py-3">{t.dualControl.userView.colStatus}</th>
+                <th className="min-w-[260px] px-4 py-3">{t.dualControl.userView.colAuditTrail}</th>
                 {mode === 'maker' && (
-                  <th className="px-4 py-3 text-right">{t.dualControl.userView.colAction}</th>
+                  <th className="min-w-[92px] px-4 py-3 text-right">{t.dualControl.userView.colAction}</th>
                 )}
               </tr>
             </thead>

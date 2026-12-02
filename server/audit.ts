@@ -305,6 +305,13 @@ export function diffUnitPriceChanges(prev: UnitPriceItem, next: UnitPriceItem): 
     });
   }
   if (prev.supplier !== next.supplier) changes.push({ field: 'Pemasok', before: prev.supplier, after: next.supplier });
+  if ((prev.vendorName || '') !== (next.vendorName || '')) {
+    changes.push({
+      field: 'Vendor Terkait',
+      before: prev.vendorName || '-',
+      after: next.vendorName || '-',
+    });
+  }
   if (prev.regionNote !== next.regionNote) changes.push({ field: 'Wilayah', before: prev.regionNote, after: next.regionNote });
   if (changes.length === 0) {
     changes.push({ field: 'Harga Satuan', after: `${next.code} (${formatRupiah(next.basePrice)})` });
@@ -342,9 +349,21 @@ export function diffAhspChanges(prev: AhspRecipe, next: AhspRecipe): AuditChange
 
 export class AuditStore {
   logs: AuditLogEntry[];
+  private onRecordListeners: Array<(entry: AuditLogEntry) => void> = [];
 
   constructor() {
     this.logs = loadLogs();
+  }
+
+  reloadFromDisk(): void {
+    this.logs = loadLogs();
+  }
+
+  onRecord(listener: (entry: AuditLogEntry) => void): () => void {
+    this.onRecordListeners.push(listener);
+    return () => {
+      this.onRecordListeners = this.onRecordListeners.filter((l) => l !== listener);
+    };
   }
 
   record(params: {
@@ -387,6 +406,13 @@ export class AuditStore {
     };
     this.logs = [entry, ...this.logs].slice(0, MAX_AUDIT_ENTRIES);
     safeAtomicWrite(getDataFilePath('audit-logs.json'), this.logs);
+    for (const listener of this.onRecordListeners) {
+      try {
+        listener(entry);
+      } catch {
+        // Ignore subscriber error
+      }
+    }
     return entry;
   }
 

@@ -1,12 +1,15 @@
 import { AlertTriangle, Check, History, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext.tsx';
+import { useOptionalNavigation } from '../context/NavigationContext.tsx';
+import { NavigationControlBar } from './NavigationControlBar.tsx';
 import type {
   AhspRecipe,
   ProjectSector,
   RabProject,
   ResourceCategory,
   UnitPriceItem,
+  VendorProfile,
 } from '../types/rab.ts';
 import {
   PROJECT_SECTOR_OPTIONS,
@@ -27,6 +30,7 @@ interface UnitPriceDbViewProps {
   unitPrices: UnitPriceItem[];
   ahspRecipes: AhspRecipe[];
   projects: RabProject[];
+  vendors?: VendorProfile[];
   canEdit?: boolean;
   onUpdateUnitPrice: (id: string, patch: Partial<UnitPriceItem> & { priceNote?: string }) => Promise<void>;
   onCreateUnitPrice: (
@@ -43,18 +47,46 @@ export function UnitPriceDbView({
   unitPrices,
   ahspRecipes,
   projects,
+  vendors = [],
   canEdit = true,
   onUpdateUnitPrice,
   onCreateUnitPrice,
   onEscalatePrices,
 }: UnitPriceDbViewProps) {
   const { t, language } = useLanguage();
+  const nav = useOptionalNavigation();
   const [categoryFilter, setCategoryFilter] = useState<'all' | ResourceCategory>('all');
   const [sectorFilter, setSectorFilter] = useState<'all' | ProjectSector>('all');
   const [search, setSearch] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftPrice, setDraftPrice] = useState<number>(0);
   const [historyItem, setHistoryItem] = useState<UnitPriceItem | null>(null);
+
+  useEffect(() => {
+    const detail = nav?.location.detail;
+    if (detail?.kind === 'price_history') {
+      const found = unitPrices.find((u) => u.id === detail.id) || null;
+      setHistoryItem(found);
+    } else if (!detail) {
+      setHistoryItem(null);
+    }
+  }, [nav?.location.detail, unitPrices]);
+
+  const openHistoryModal = (item: UnitPriceItem) => {
+    setHistoryItem(item);
+    nav?.openDetail({
+      kind: 'price_history',
+      id: item.id,
+      label: `${item.code} — ${item.name}`,
+    });
+  };
+
+  const closeHistoryModal = () => {
+    setHistoryItem(null);
+    if (nav?.location.detail?.kind === 'price_history') {
+      nav.closeDetail();
+    }
+  };
 
   // Escalation simulator state
   const [showEscalate, setShowEscalate] = useState(false);
@@ -70,11 +102,22 @@ export function UnitPriceDbView({
   const [newCategory, setNewCategory] = useState<ResourceCategory>('material');
   const [newUnit, setNewUnit] = useState('kg');
   const [newPrice, setNewPrice] = useState<number>(0);
+  const [newVendorId, setNewVendorId] = useState('');
   const [newSupplier, setNewSupplier] = useState('');
   const [newRegionNote, setNewRegionNote] = useState('');
   const [newSectors, setNewSectors] = useState<ProjectSector[]>(['construction']);
   const [viewError, setViewError] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
+
+  const vendorLookup = useMemo(() => {
+    const byId = new Map<string, VendorProfile>();
+    const byName = new Map<string, VendorProfile>();
+    for (const v of vendors) {
+      byId.set(v.id, v);
+      byName.set(v.name.trim().toLowerCase(), v);
+    }
+    return { byId, byName };
+  }, [vendors]);
 
   // Compute dependency impact for every approved unit price item (isolated from unapproved drafts)
   const impactMap = useMemo(() => {
@@ -190,6 +233,7 @@ export function UnitPriceDbView({
     e.preventDefault();
     if (!canEdit) return;
     setModalError(null);
+    const matchedVendor = newVendorId ? vendorLookup.byId.get(newVendorId) : undefined;
     try {
       const validated = validateUnitPriceInput(
         {
@@ -198,7 +242,9 @@ export function UnitPriceDbView({
           category: newCategory,
           unit: newUnit,
           basePrice: newPrice,
-          supplier: newSupplier,
+          supplier: newSupplier || matchedVendor?.name || '',
+          vendorId: matchedVendor?.id || undefined,
+          vendorName: matchedVendor?.name || undefined,
           regionNote: newRegionNote,
           sectorTags: newSectors.length > 0 ? newSectors : ['construction'],
         },
@@ -208,6 +254,8 @@ export function UnitPriceDbView({
       setNewCode('');
       setNewName('');
       setNewPrice(0);
+      setNewVendorId('');
+      setNewSupplier('');
       setShowNewModal(false);
     } catch (err) {
       setModalError(err instanceof Error ? err.message : t.costEngineering.unitPrice.errCreate);
@@ -226,33 +274,36 @@ export function UnitPriceDbView({
           </p>
         </div>
 
-        {canEdit ? (
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowEscalate(!showEscalate)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              {t.costEngineering.unitPrice.escalateBtn}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setModalError(null);
-                setShowNewModal(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 whitespace-nowrap"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {t.costEngineering.unitPrice.addBtn}
-            </button>
-          </div>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 shrink-0">
-            {t.costEngineering.unitPrice.inquiryNotice}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <NavigationControlBar />
+          {canEdit ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowEscalate(!showEscalate)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                {t.costEngineering.unitPrice.escalateBtn}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModalError(null);
+                  setShowNewModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t.costEngineering.unitPrice.addBtn}
+              </button>
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 shrink-0">
+              {t.costEngineering.unitPrice.inquiryNotice}
+            </span>
+          )}
+        </div>
       </div>
 
       {viewError && (
@@ -278,15 +329,15 @@ export function UnitPriceDbView({
       {showEscalate && (
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-wrap items-end gap-3 flex-1 min-w-0">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {t.costEngineering.unitPrice.targetCategory}
                 </label>
                 <select
                   value={escCategory}
                   onChange={(e) => setEscCategory(e.target.value as 'all' | ResourceCategory)}
-                  className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                  className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 >
                   <option value="all">{t.costEngineering.unitPrice.allCategories}</option>
                   <option value="material">{t.domain.categories.material}</option>
@@ -296,7 +347,7 @@ export function UnitPriceDbView({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {t.costEngineering.unitPrice.pctChangeLabel}
                 </label>
                 <input
@@ -304,18 +355,18 @@ export function UnitPriceDbView({
                   step={0.5}
                   value={escPercent}
                   onChange={(e) => setEscPercent(Number(e.target.value) || 0)}
-                  className="w-24 rounded-md border border-slate-200 px-3 py-1.5 text-right font-mono text-xs tabular-nums focus:border-blue-600 focus:outline-none"
+                  className="w-24 rounded-md border border-slate-200 px-3 py-2 text-right font-mono text-xs tabular-nums focus:border-blue-600 focus:outline-none"
                 />
               </div>
-              <div className="min-w-[220px]">
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+              <div className="min-w-0 flex-1 sm:min-w-[220px]">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {t.costEngineering.unitPrice.historyNoteLabel}
                 </label>
                 <input
                   type="text"
                   value={escNote}
                   onChange={(e) => setEscNote(e.target.value)}
-                  className="w-full rounded-md border border-slate-200 px-3 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
             </div>
@@ -416,23 +467,28 @@ export function UnitPriceDbView({
         bodyClassName="p-0"
       >
         <div className="max-h-[500px] overflow-x-auto overflow-y-auto scroll-thin">
-          <table className="w-full border-collapse text-left text-xs text-slate-700">
+          <table className="w-full min-w-[940px] border-collapse text-left text-xs text-slate-700">
             <thead className="sticky top-0 z-10 bg-slate-50">
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                <th className="py-3 pl-5 pr-3">{t.costEngineering.unitPrice.colCode}</th>
-                <th className="px-3 py-3">{t.costEngineering.unitPrice.colResourceAndSupplier}</th>
-                <th className="px-3 py-3">{t.costEngineering.unitPrice.colCategory}</th>
-                <th className="px-3 py-3 text-center">{t.costEngineering.unitPrice.colUnit}</th>
-                <th className="px-3 py-3 text-right">{t.costEngineering.unitPrice.colBasePrice}</th>
-                <th className="px-3 py-3">{t.costEngineering.unitPrice.colRabImpact}</th>
-                <th className="px-3 py-3">{t.costEngineering.unitPrice.colUpdated}</th>
-                <th className="py-3 pl-3 pr-5 text-right">{t.costEngineering.unitPrice.colAction}</th>
+                <th className="min-w-[96px] py-3 pl-5 pr-3">{t.costEngineering.unitPrice.colCode}</th>
+                <th className="min-w-[230px] px-3 py-3">{t.costEngineering.unitPrice.colResourceAndSupplier}</th>
+                <th className="min-w-[100px] px-3 py-3">{t.costEngineering.unitPrice.colCategory}</th>
+                <th className="min-w-[72px] px-3 py-3 text-center">{t.costEngineering.unitPrice.colUnit}</th>
+                <th className="min-w-[136px] px-3 py-3 text-right">{t.costEngineering.unitPrice.colBasePrice}</th>
+                <th className="min-w-[124px] px-3 py-3">{t.costEngineering.unitPrice.colRabImpact}</th>
+                <th className="min-w-[104px] px-3 py-3">{t.costEngineering.unitPrice.colUpdated}</th>
+                <th className="min-w-[110px] py-3 pl-3 pr-5 text-right">{t.costEngineering.unitPrice.colAction}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredItems.map((item) => {
                 const isEditing = editingId === item.id;
                 const impact = impactMap.get(item.id) || { ahspCount: 0, rabCount: 0 };
+                const linkedVendor =
+                  (item.vendorId && vendorLookup.byId.get(item.vendorId)) ||
+                  (item.supplier
+                    ? vendorLookup.byName.get(item.supplier.trim().toLowerCase())
+                    : undefined);
                 return (
                   <tr key={item.id} className="hover:bg-slate-50/70">
                     <td className="py-3 pl-5 pr-3 font-mono font-semibold text-slate-700 whitespace-nowrap">
@@ -454,6 +510,13 @@ export function UnitPriceDbView({
                       >
                         {item.supplier} · {item.regionNote}
                       </div>
+                      {linkedVendor && (
+                        <div className="mt-1">
+                          <span className="inline-flex items-center rounded border border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">
+                            {t.costEngineering.unitPrice.linkedVendorBadge}: {linkedVendor.code} · {linkedVendor.name}
+                          </span>
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-3 text-slate-600 whitespace-nowrap">
                       {t.domain.categories[item.category]}
@@ -525,7 +588,7 @@ export function UnitPriceDbView({
                           )}
                           <button
                             type="button"
-                            onClick={() => setHistoryItem(item)}
+                            onClick={() => openHistoryModal(item)}
                             aria-label={t.costEngineering.unitPrice.priceHistoryAria(item.name)}
                             className="text-slate-400 hover:text-slate-700"
                           >
@@ -544,56 +607,71 @@ export function UnitPriceDbView({
 
       {/* Price History Modal */}
       {historyItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeHistoryModal();
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div className="min-w-0 pr-2">
                 <h3 className="text-sm font-semibold text-slate-900">
                   {t.costEngineering.unitPrice.historyModalTitle}
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="truncate text-xs text-slate-500">
                   {historyItem.code} · {historyItem.name}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setHistoryItem(null)}
-                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <NavigationControlBar compact onBackOverride={closeHistoryModal} />
+                <button
+                  type="button"
+                  onClick={closeHistoryModal}
+                  aria-label={t.common.close}
+                  className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-            <div className="p-5 text-xs">
-              <table className="w-full border-collapse text-left text-xs text-slate-700">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                    <th className="py-2 pl-2 text-left">{t.costEngineering.unitPrice.colHistoryDate}</th>
-                    <th className="py-2 text-right">
-                      {t.costEngineering.unitPrice.colHistoryPrice(historyItem.unit)}
-                    </th>
-                    <th className="py-2 pl-4 pr-2 text-left">
-                      {t.costEngineering.unitPrice.colHistoryNote}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {historyItem.priceHistory.map((h, i) => (
-                    <tr key={i}>
-                      <td className="py-2 pl-2 font-mono text-slate-600 tabular-nums whitespace-nowrap">
-                        {h.date}
-                      </td>
-                      <td className="py-2 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                        {formatIDR(h.price, language)}
-                      </td>
-                      <td className="py-2 pl-4 pr-2 max-w-[240px] text-slate-600">
-                        <span title={h.note} className="line-clamp-2 leading-relaxed">
-                          {h.note}
-                        </span>
-                      </td>
+            <div className="overflow-y-auto scroll-thin p-5 text-xs">
+              <div className="overflow-x-auto scroll-thin rounded-md border border-slate-200">
+                <table className="w-full min-w-[440px] border-collapse text-left text-xs text-slate-700">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+                      <th className="min-w-[100px] px-3 py-2.5 text-left">
+                        {t.costEngineering.unitPrice.colHistoryDate}
+                      </th>
+                      <th className="min-w-[130px] px-3 py-2.5 text-right">
+                        {t.costEngineering.unitPrice.colHistoryPrice(historyItem.unit)}
+                      </th>
+                      <th className="min-w-[200px] px-3 py-2.5 text-left">
+                        {t.costEngineering.unitPrice.colHistoryNote}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {historyItem.priceHistory.map((h, i) => (
+                      <tr key={i}>
+                        <td className="px-3 py-2.5 font-mono text-slate-600 tabular-nums whitespace-nowrap">
+                          {h.date}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                          {formatIDR(h.price, language)}
+                        </td>
+                        <td className="max-w-[240px] px-3 py-2.5 text-slate-600">
+                          <span title={h.note} className="line-clamp-2 leading-relaxed">
+                            {h.note}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -602,8 +680,8 @@ export function UnitPriceDbView({
       {/* Add New Unit Price Modal */}
       {showNewModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
               <h3 className="text-base font-semibold text-slate-900">
                 {t.costEngineering.unitPrice.newModalTitle}
               </h3>
@@ -616,7 +694,7 @@ export function UnitPriceDbView({
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4 p-5 text-xs">
+            <form onSubmit={handleCreateSubmit} className="space-y-4 overflow-y-auto scroll-thin p-5 text-xs">
               {modalError && (
                 <div
                   role="alert"
@@ -626,9 +704,9 @@ export function UnitPriceDbView({
                   <span>{modalError}</span>
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.unitPrice.fieldCode}
                   </label>
                   <input
@@ -641,7 +719,7 @@ export function UnitPriceDbView({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.unitPrice.fieldCategory}
                   </label>
                   <select
@@ -659,7 +737,7 @@ export function UnitPriceDbView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {t.costEngineering.unitPrice.fieldName}
                 </label>
                 <input
@@ -672,9 +750,9 @@ export function UnitPriceDbView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.unitPrice.fieldUnit}
                   </label>
                   <input
@@ -687,7 +765,7 @@ export function UnitPriceDbView({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.unitPrice.fieldBasePrice}
                   </label>
                   <input
@@ -701,9 +779,36 @@ export function UnitPriceDbView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              {vendors.length > 0 && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                    {t.costEngineering.unitPrice.fieldLinkedVendor}
+                  </label>
+                  <select
+                    value={newVendorId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setNewVendorId(nextId);
+                      const picked = nextId ? vendorLookup.byId.get(nextId) : undefined;
+                      if (picked) {
+                        setNewSupplier(picked.name);
+                      }
+                    }}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 focus:border-blue-600 focus:outline-none"
+                  >
+                    <option value="">{t.costEngineering.unitPrice.noLinkedVendorOption}</option>
+                    {vendors.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.code} — {v.name} ({t.vendors.types[v.vendorType]})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.unitPrice.fieldSupplier}
                   </label>
                   <input
@@ -715,7 +820,7 @@ export function UnitPriceDbView({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.unitPrice.fieldRegion}
                   </label>
                   <input
@@ -729,10 +834,10 @@ export function UnitPriceDbView({
               </div>
 
               <div>
-                <span className="block font-medium text-slate-700 mb-1.5">
+                <span className="mb-1.5 block font-medium text-slate-700">
                   {t.costEngineering.unitPrice.fieldSectors}
                 </span>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {PROJECT_SECTOR_OPTIONS.map((s) => {
                     const checked = newSectors.includes(s.id);
                     return (
@@ -754,7 +859,7 @@ export function UnitPriceDbView({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-3">
+              <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}

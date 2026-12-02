@@ -151,7 +151,7 @@ export function MigrationImportModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
     >
       <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
               <FileSpreadsheet className="h-5 w-5" />
@@ -173,7 +173,7 @@ export function MigrationImportModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs">
+        <div className="flex-1 space-y-5 overflow-y-auto scroll-thin p-5 text-xs">
           {/* Template Downloads */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -254,7 +254,7 @@ export function MigrationImportModal({
             </div>
 
             <div>
-              <label htmlFor="migration-dataset" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="migration-dataset" className="mb-1.5 block text-xs font-medium text-slate-700">
                 {me.datasetSingleLabel}
               </label>
               <select
@@ -272,7 +272,7 @@ export function MigrationImportModal({
             </div>
 
             <div>
-              <label htmlFor="migration-mode" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="migration-mode" className="mb-1.5 block text-xs font-medium text-slate-700">
                 {me.consolidateModeLabel}
               </label>
               <select
@@ -426,7 +426,7 @@ export function MigrationImportModal({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5 text-xs">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-5 py-3.5 text-xs">
           <button
             type="button"
             onClick={onClose}

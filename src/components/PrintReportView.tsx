@@ -1,36 +1,169 @@
 import { Fragment } from 'react';
-import { Printer, X } from 'lucide-react';
+import { FileSpreadsheet, Printer, X } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.tsx';
+import type { AuthUser } from '../types/rab.ts';
+import { exportExcelWorkbook, generateCorporateDocRef } from '../utils/accounting.ts';
 import {
   type ComputedProjectSummary,
   formatBytes,
   formatIDR,
   formatNumber,
 } from '../utils/calculations.ts';
+import { getLatestRevisionCode } from '../utils/rabVersioning.ts';
+import { CorporateLetterhead, CorporateSignatureBlock } from './CorporateReportHeader.tsx';
 
 interface PrintReportViewProps {
   summary: ComputedProjectSummary;
+  companyName?: string;
+  currentUser?: AuthUser;
   onClose: () => void;
 }
 
-export function PrintReportView({ summary, onClose }: PrintReportViewProps) {
+export function PrintReportView({
+  summary,
+  companyName = 'PT RancangRAB Konstruksi Enterprise',
+  currentUser,
+  onClose,
+}: PrintReportViewProps) {
   const { project } = summary;
   const { t, language, intlLocale } = useLanguage();
   const pr = t.dashboard.printReport;
+  const cr = t.corporateReport;
+
+  const latestRevisionCode = getLatestRevisionCode(project);
+  const docRef = generateCorporateDocRef('RAB', project.code, latestRevisionCode);
+  const printedAt = new Date().toLocaleString(intlLocale);
+
+  const verificationStatus: 'approved' | 'pending' | 'revision' =
+    project.estimatorApproval?.status === 'approved'
+      ? 'approved'
+      : project.estimatorApproval?.status === 'revision_requested'
+        ? 'revision'
+        : 'pending';
+
+  const latestRevision =
+    project.revisions && project.revisions.length > 0
+      ? project.revisions[project.revisions.length - 1]
+      : undefined;
+
+  const makerName =
+    latestRevision?.createdByName ||
+    project.projectPicName ||
+    currentUser?.fullName ||
+    'Tim Estimator / Engineering';
+  const makerUsername = latestRevision?.createdByUsername || currentUser?.username;
+  const makerRole =
+    latestRevision?.createdByRole ||
+    (currentUser ? t.domain.userRoles[currentUser.role] || currentUser.role : 'Engineering / Maker');
+  const makerTimestamp = latestRevision?.createdAt
+    ? new Date(latestRevision.createdAt).toLocaleString(intlLocale)
+    : undefined;
+
+  const checkerName = project.estimatorApproval?.approvedByName;
+  const checkerUsername = project.estimatorApproval?.approvedByUsername;
+  const checkerRole = project.estimatorApproval?.approvedByRole
+    ? t.domain.userRoles[project.estimatorApproval.approvedByRole] ||
+      project.estimatorApproval.approvedByRole
+    : undefined;
+  const checkerTimestamp = project.estimatorApproval?.approvedAt
+    ? new Date(project.estimatorApproval.approvedAt).toLocaleString(intlLocale)
+    : undefined;
+
+  const handleExportOfficialExcel = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const headers = [
+      pr.colCode,
+      pr.colDescription,
+      pr.colUnit,
+      pr.colVolume,
+      pr.colUnitPrice,
+      pr.colTotalPrice,
+    ];
+    const rows: (string | number)[][] = [];
+    for (const div of summary.divisions) {
+      rows.push([
+        div.division.code,
+        div.division.name.toUpperCase(),
+        '',
+        '',
+        '',
+        Math.round(div.totalBudget),
+      ]);
+      for (const ci of div.items) {
+        rows.push([
+          ci.item.code,
+          `${ci.item.description} (${ci.sourceLabel})`,
+          ci.item.unit,
+          ci.item.volume,
+          Math.round(ci.resolvedUnitPrice),
+          Math.round(ci.totalBudget),
+        ]);
+      }
+    }
+    rows.push(['', '', '', '', pr.subtotalLabel, Math.round(summary.subtotalBudget)]);
+    rows.push(['', '', '', '', pr.vatLabel(project.taxPercent), Math.round(summary.taxAmount)]);
+    rows.push(['', '', '', '', pr.grandTotalLabel, Math.round(summary.grandTotalBudget)]);
+
+    exportExcelWorkbook(
+      [{ sheetName: cr.rabSheetName, headers, rows }],
+      `RAB_Resmi_${project.code}_${latestRevisionCode}_${today}.xlsx`,
+      {
+        companyName,
+        reportTitle: `${cr.rabDocTitle} — ${project.name}`,
+        documentRef: docRef,
+        periodOrScope: `${project.code} · ${project.client} · ${project.location} (${latestRevisionCode})`,
+        printedAt,
+        makerLabel: `${makerName}${makerUsername ? ` (@${makerUsername})` : ''} · ${makerRole}`,
+        checkerLabel: checkerName
+          ? `${checkerName}${checkerUsername ? ` (@${checkerUsername})` : ''} · ${checkerRole || 'Checker'}`
+          : '-',
+        approvalStatusLabel:
+          verificationStatus === 'approved'
+            ? cr.verificationBadgeApproved
+            : verificationStatus === 'revision'
+              ? cr.verificationBadgeRevision
+              : cr.verificationBadgePending,
+        approvalNote: project.estimatorApproval?.note,
+        labels: {
+          docRef: cr.docRefLabel,
+          scope: cr.scopePeriodLabel,
+          printedAt: cr.printedAtLabel,
+          makerCheckerHeader: cr.makerCheckerSectionTitle,
+          makerBy: cr.makerBoxTitle,
+          checkerBy: cr.checkerBoxTitle,
+          auditNote: cr.auditNotePrefix,
+          signatureLine: cr.digitalParafPlaceholder,
+        },
+      },
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-4 sm:p-8">
-      <div className="mx-auto max-w-4xl rounded-lg border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4 no-print">
-          <span className="text-sm font-semibold text-slate-900">{pr.toolbarTitle}</span>
-          <div className="flex items-center gap-2">
+      <div className="mx-auto max-w-4xl rounded-lg border border-slate-200 bg-white shadow-2xl print:max-w-none print:border-0 print:shadow-none">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4 sm:px-6 no-print">
+          <div>
+            <span className="text-sm font-semibold text-slate-900">{pr.toolbarTitle}</span>
+            <div className="font-mono text-[11px] text-slate-500">
+              {docRef} · {latestRevisionCode}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportOfficialExcel}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-800 whitespace-nowrap"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              {cr.exportOfficialExcelBtn}
+            </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5" />
-              {pr.printBtn}
+              {cr.exportOfficialPdfBtn}
             </button>
             <button
               type="button"
@@ -43,13 +176,23 @@ export function PrintReportView({ summary, onClose }: PrintReportViewProps) {
           </div>
         </div>
 
-        <div className="p-8 text-xs text-slate-900 space-y-6">
-          <div className="border-b-2 border-slate-900 pb-4">
+        <div className="p-5 sm:p-8 text-xs text-slate-900 space-y-6">
+          <CorporateLetterhead
+            companyName={companyName}
+            docTitle={cr.rabDocTitle}
+            documentRef={docRef}
+            scopeOrPeriod={`${project.client} · ${project.location}`}
+            revisionOrRef={`${latestRevisionCode} (${project.startDate} – ${project.endDate})`}
+            printedAt={printedAt}
+            verificationStatus={verificationStatus}
+          />
+
+          <div className="border-b border-slate-200 pb-3">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               {pr.docEyebrow}
             </div>
-            <h1 className="mt-1 text-xl font-bold text-slate-900">{project.name}</h1>
-            <div className="mt-2 grid grid-cols-2 gap-x-8 gap-y-1 text-xs text-slate-600 sm:grid-cols-4">
+            <h1 className="mt-1 text-lg font-bold text-slate-900">{project.name}</h1>
+            <div className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1.5 text-xs text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 {pr.codeLabel}{' '}
                 <span className="font-mono font-semibold text-slate-900">{project.code}</span>
@@ -105,17 +248,18 @@ export function PrintReportView({ summary, onClose }: PrintReportViewProps) {
             )}
           </div>
 
-          <table className="w-full border-collapse text-xs">
-            <thead>
-              <tr className="border-y border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-700">
-                <th className="py-2 px-2 text-left">{pr.colCode}</th>
-                <th className="py-2 px-2 text-left">{pr.colDescription}</th>
-                <th className="py-2 px-2 text-center">{pr.colUnit}</th>
-                <th className="py-2 px-2 text-right">{pr.colVolume}</th>
-                <th className="py-2 px-2 text-right">{pr.colUnitPrice}</th>
-                <th className="py-2 px-2 text-right">{pr.colTotalPrice}</th>
-              </tr>
-            </thead>
+          <div className="overflow-x-auto scroll-thin print:overflow-visible">
+            <table className="w-full min-w-[680px] border-collapse text-xs">
+              <thead>
+                <tr className="border-y border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-700">
+                  <th className="min-w-[72px] px-2.5 py-2 text-left">{pr.colCode}</th>
+                  <th className="min-w-[220px] px-2.5 py-2 text-left">{pr.colDescription}</th>
+                  <th className="min-w-[64px] px-2.5 py-2 text-center">{pr.colUnit}</th>
+                  <th className="min-w-[84px] px-2.5 py-2 text-right">{pr.colVolume}</th>
+                  <th className="min-w-[115px] px-2.5 py-2 text-right">{pr.colUnitPrice}</th>
+                  <th className="min-w-[125px] px-2.5 py-2 text-right">{pr.colTotalPrice}</th>
+                </tr>
+              </thead>
             <tbody>
               {summary.divisions.map((div) => (
                 <Fragment key={div.division.id}>
@@ -169,6 +313,7 @@ export function PrintReportView({ summary, onClose }: PrintReportViewProps) {
               ))}
             </tbody>
           </table>
+          </div>
 
           <div className="ml-auto max-w-sm space-y-1.5 border-t border-slate-300 pt-3 text-xs">
             <div className="flex justify-between">
@@ -265,16 +410,17 @@ export function PrintReportView({ summary, onClose }: PrintReportViewProps) {
               <div className="mb-2 font-bold uppercase tracking-wider text-slate-800">
                 {pr.attachmentsTitle(project.documents.length)}
               </div>
-              <table className="w-full border-collapse text-[11px]">
-                <thead>
-                  <tr className="border-y border-slate-200 bg-slate-50 text-left font-semibold text-slate-700">
-                    <th className="px-2 py-1.5">{pr.colDocName}</th>
-                    <th className="px-2 py-1.5">{pr.colDocCategory}</th>
-                    <th className="px-2 py-1.5">{pr.colDocVersion}</th>
-                    <th className="px-2 py-1.5">SHA-256</th>
-                    <th className="px-2 py-1.5">{pr.colDocControlStatus}</th>
-                  </tr>
-                </thead>
+              <div className="overflow-x-auto scroll-thin print:overflow-visible">
+                <table className="w-full min-w-[660px] border-collapse text-[11px]">
+                  <thead>
+                    <tr className="border-y border-slate-200 bg-slate-50 text-left font-semibold text-slate-700">
+                      <th className="min-w-[210px] px-2.5 py-2">{pr.colDocName}</th>
+                      <th className="min-w-[140px] px-2.5 py-2">{pr.colDocCategory}</th>
+                      <th className="min-w-[70px] px-2.5 py-2">{pr.colDocVersion}</th>
+                      <th className="min-w-[110px] px-2.5 py-2">SHA-256</th>
+                      <th className="min-w-[130px] px-2.5 py-2">{pr.colDocControlStatus}</th>
+                    </tr>
+                  </thead>
                 <tbody className="divide-y divide-slate-100">
                   {project.documents.map((doc) => (
                     <tr key={doc.id}>
@@ -338,8 +484,21 @@ export function PrintReportView({ summary, onClose }: PrintReportViewProps) {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
+
+          <CorporateSignatureBlock
+            makerName={makerName}
+            makerUsername={makerUsername}
+            makerRole={makerRole}
+            makerTimestamp={makerTimestamp}
+            checkerName={checkerName}
+            checkerUsername={checkerUsername}
+            checkerRole={checkerRole}
+            checkerTimestamp={checkerTimestamp}
+            verificationNote={project.estimatorApproval?.note}
+          />
         </div>
       </div>
     </div>

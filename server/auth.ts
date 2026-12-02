@@ -13,6 +13,7 @@ interface StoredSession {
   token: string;
   userId: string;
   expiresAt: number;
+  lastActivityAt?: number;
 }
 
 export type AuthAttemptResult =
@@ -24,6 +25,8 @@ export type AuthAttemptResult =
     };
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+export const SESSION_IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes inactivity timeout
+const ACTIVITY_PERSIST_INTERVAL_MS = 60 * 1000; // Throttle disk/DB activity timestamp writes
 
 function hashPassword(password: string, salt?: string): { salt: string; passwordHash: string } {
   const actualSalt = salt || crypto.randomBytes(16).toString('hex');
@@ -42,6 +45,7 @@ function createDefaultUsers(): StoredAuthUser[] {
   const today = new Date().toISOString().slice(0, 10);
   const adminCreds = hashPassword('rancangrab2026');
   const estimatorCreds = hashPassword('estimator123');
+  const hrCreds = hashPassword('hr123456');
   return [
     {
       id: 'usr-admin-01',
@@ -60,6 +64,15 @@ function createDefaultUsers(): StoredAuthUser[] {
       status: 'active',
       createdAt: today,
       ...estimatorCreds,
+    },
+    {
+      id: 'usr-hr-01',
+      username: 'hr',
+      fullName: 'HR & Payroll Manager',
+      role: 'HR',
+      status: 'active',
+      createdAt: today,
+      ...hrCreds,
     },
   ];
 }
@@ -97,6 +110,17 @@ function loadUsers(): StoredAuthUser[] {
   }
 }
 
+function isSessionActive(session: StoredSession, now: number): boolean {
+  if (session.expiresAt <= now) return false;
+  if (
+    typeof session.lastActivityAt === 'number' &&
+    now - session.lastActivityAt > SESSION_IDLE_TIMEOUT_MS
+  ) {
+    return false;
+  }
+  return true;
+}
+
 function loadSessions(): StoredSession[] {
   const sessionsFile = getDataFilePath('auth-sessions.json');
   if (!fs.existsSync(sessionsFile)) {
@@ -107,7 +131,7 @@ function loadSessions(): StoredSession[] {
     const parsed = JSON.parse(raw) as StoredSession[];
     if (!Array.isArray(parsed)) return [];
     const now = Date.now();
-    return parsed.filter((s) => s.expiresAt > now);
+    return parsed.filter((s) => isSessionActive(s, now));
   } catch {
     return [];
   }
@@ -177,18 +201,44 @@ export class AuthStore {
       return { ok: false, reason: 'rejected', reviewNote: found.reviewNote };
     }
 
+    const now = Date.now();
     const token = crypto.randomBytes(32).toString('hex');
     const session: StoredSession = {
       token,
       userId: found.id,
-      expiresAt: Date.now() + SESSION_TTL_MS,
+      expiresAt: now + SESSION_TTL_MS,
+      lastActivityAt: now,
     };
-    this.sessions = [...this.sessions.filter((s) => s.expiresAt > Date.now()), session];
+    this.sessions = [...this.sessions.filter((s) => isSessionActive(s, now)), session];
     safeAtomicWrite(getDataFilePath('auth-sessions.json'), this.sessions);
     return { ok: true, token, user: sanitizeUser(found) };
   }
 
   getUserByToken(token: string | undefined): AuthUser | null {
+    if (!token) return null;
+    const now = Date.now();
+    const session = this.sessions.find((s) => s.token === token);
+    if (!session) return null;
+
+    if (!isSessionActive(session, now)) {
+      this.sessions = this.sessions.filter((s) => isSessionActive(s, now));
+      safeAtomicWrite(getDataFilePath('auth-sessions.json'), this.sessions);
+      return null;
+    }
+
+    const user = this.users.find((u) => u.id === session.userId);
+    if (!user || normalizeStatus(user.status) !== 'active') return null;
+
+    const prevActivity = session.lastActivityAt ?? 0;
+    session.lastActivityAt = now;
+    if (now - prevActivity >= ACTIVITY_PERSIST_INTERVAL_MS) {
+      safeAtomicWrite(getDataFilePath('auth-sessions.json'), this.sessions);
+    }
+
+    return sanitizeUser(user);
+  }
+
+  getUserForLogout(token: string | undefined): AuthUser | null {
     if (!token) return null;
     const now = Date.now();
     const session = this.sessions.find((s) => s.token === token && s.expiresAt > now);

@@ -4,23 +4,339 @@ import path from 'path';
 import type {
   AhspRecipe,
   CompanyAccountingState,
+  CompanyCoaAccount,
   CompanyExpenseEntry,
   CompanyIncomeEntry,
   ExpenseProofFile,
+  GeneralJournalEntry,
   InitialCapitalEntry,
   LoanLedgerSyncState,
+  PphTaxType,
   RabProject,
+  TaxDeductibility,
   UnitPriceItem,
+  VendorProfile,
 } from '../src/types/rab.ts';
 import { computeProjectSummary, isApprovedRecord } from '../src/utils/calculations.ts';
-import { validateCompanyNameInput } from '../src/utils/validation.ts';
+import {
+  sanitizeText,
+  validateCompanyCoaAccountInput,
+  validateCompanyNameInput,
+  validateGeneralJournalInput,
+  validateStrictNumber,
+  validateVendorInput,
+} from '../src/utils/validation.ts';
 import { getDataFilePath, getWritableDataDir, safeAtomicWrite } from './storage.ts';
+
+const SEED_EXPENSE_VENDOR_BINDINGS: Record<string, { vendorId: string; vendorName: string }> = {
+  'exp-01': { vendorId: 'vnd-01', vendorName: 'PT Krakatau Steel Niaga' },
+  'exp-02': { vendorId: 'vnd-04', vendorName: 'CV Karya Konstruksi Sipil' },
+  'exp-03': { vendorId: 'vnd-04', vendorName: 'CV Karya Konstruksi Sipil' },
+  'exp-04': { vendorId: 'vnd-02', vendorName: 'PT Semen Indonesia Distributor' },
+  'exp-05': { vendorId: 'vnd-05', vendorName: 'PT Nusantara Heavy Equipment Rental' },
+  'exp-06': { vendorId: 'vnd-03', vendorName: 'PT Pertamina Patra Niaga' },
+  'exp-10': { vendorId: 'vnd-04', vendorName: 'CV Karya Konstruksi Sipil' },
+  'exp-15': { vendorId: 'vnd-06', vendorName: 'Tim Mandor Konstruksi Jaya' },
+};
+
+export function createSeedVendors(nowIso = new Date().toISOString()): VendorProfile[] {
+  return [
+    {
+      id: 'vnd-01',
+      code: 'VND-001',
+      name: 'PT Krakatau Steel Niaga',
+      vendorType: 'supplier',
+      qualification: 'Besar',
+      specialization: 'Baja Struktur WF/H-Beam, Besi Beton Ulir & Plat Konstruksi',
+      npwp: '01.304.221.9-051.000',
+      picName: 'Hendra Wijaya',
+      phone: '021-5221246',
+      email: 'corporate.sales@krakatauniaga.co.id',
+      address: 'Gedung Krakatau Steel Lt. 6, Jl. Jend. Gatot Subroto Kav. 54, Jakarta Selatan',
+      bankAccount: 'Mandiri 103-00-8841290-1 a.n. PT Krakatau Steel Niaga',
+      contractNo: 'SPK-SUP/2026/001',
+      contractValue: 12_000_000_000,
+      contractStartDate: '2026-01-10',
+      contractEndDate: '2026-12-31',
+      status: 'aktif',
+      notes: 'Pemasok utama material baja & besi struktur berstandar SNI 2052:2017 · TOP 30 hari',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'vnd-02',
+      code: 'VND-002',
+      name: 'PT Semen Indonesia Distributor',
+      vendorType: 'supplier',
+      qualification: 'Besar',
+      specialization: 'Semen Portland PCC/OPC, Beton Ready Mix K-350 & Aspal Hotmix',
+      npwp: '01.001.629.5-093.000',
+      picName: 'Ratna Sari Dewi',
+      phone: '021-5261774',
+      email: 'order.proyek@sigdistributor.co.id',
+      address: 'South Quarter Tower A, Jl. R.A. Kartini Kav. 8, Jakarta Selatan',
+      bankAccount: 'BCA 206-3189440 a.n. PT Semen Indonesia Distributor',
+      contractNo: 'SPK-SUP/2026/002',
+      contractValue: 8_500_000_000,
+      contractStartDate: '2026-02-01',
+      contractEndDate: '2026-12-31',
+      status: 'aktif',
+      notes: 'Kontrak payung pengadaan semen curah/sak & batching plant regional',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'vnd-03',
+      code: 'VND-003',
+      name: 'PT Pertamina Patra Niaga',
+      vendorType: 'supplier',
+      qualification: 'Besar',
+      specialization: 'BBM Industri Solar HSD B35, Pelumas Alat Berat & Aspal Curah',
+      npwp: '01.061.182.1-093.000',
+      picName: 'Budi Santoso',
+      phone: '021-3815111',
+      email: 'industri.mining@pertaminapatraniaga.co.id',
+      address: 'Wisma Tugu II Lt. 5, Jl. H.R. Rasuna Said Kav. C7-9, Jakarta',
+      bankAccount: 'BNI 001-7782319-4 a.n. PT Pertamina Patra Niaga',
+      contractNo: 'SPK-ENE/2026/003',
+      contractValue: 9_000_000_000,
+      contractStartDate: '2026-03-01',
+      contractEndDate: '2026-12-31',
+      status: 'aktif',
+      notes: 'Suplai solar industri armada hauling & genset site dengan fuel card terintegrasi',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'vnd-04',
+      code: 'VND-004',
+      name: 'CV Karya Konstruksi Sipil',
+      vendorType: 'subcontractor',
+      qualification: 'Menengah',
+      specialization: 'Subkon Pekerjaan Sipil, Pondasi Tiang Pancang, Jalan & Finishing',
+      npwp: '02.448.912.3-411.000',
+      picName: 'Ir. Bagus Pratama',
+      phone: '0812-9480-2211',
+      email: 'kontrak@karyakonstruksisipil.com',
+      address: 'Jl. Raya Bekasi Km. 21, Cakung, Jakarta Timur',
+      bankAccount: 'Mandiri 166-00-4451908-7 a.n. CV Karya Konstruksi Sipil',
+      contractNo: 'SPK-SUB/2026/004',
+      contractValue: 14_500_000_000,
+      contractStartDate: '2026-01-15',
+      contractEndDate: '2026-12-31',
+      status: 'aktif',
+      notes: 'SBU Bangunan Sipil & Gedung kualifikasi M1 · Retensi pelaksanaan 5%',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'vnd-05',
+      code: 'VND-005',
+      name: 'PT Nusantara Heavy Equipment Rental',
+      vendorType: 'rental_alat',
+      qualification: 'Besar',
+      specialization: 'Sewa Excavator PC400, Dump Truck 30T, Mobile Crane & Drilling Rig',
+      npwp: '01.882.553.4-062.000',
+      picName: 'Dimas Nugroho',
+      phone: '021-89904412',
+      email: 'dispatch@nusantaraheavy.co.id',
+      address: 'Kawasan Industri Jababeka Tahap II Blok JJ-12, Cikarang',
+      bankAccount: 'BCA 542-8891203 a.n. PT Nusantara Heavy Equipment Rental',
+      contractNo: 'SPK-ALT/2026/005',
+      contractValue: 15_000_000_000,
+      contractStartDate: '2026-02-15',
+      contractEndDate: '2026-12-31',
+      status: 'aktif',
+      notes: 'Sewa alat berat termasuk operator bersertifikat SIO & SLA standby 95%',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'vnd-06',
+      code: 'VND-006',
+      name: 'Tim Mandor Konstruksi Jaya',
+      vendorType: 'mandor',
+      qualification: 'Kecil',
+      specialization: 'Borongan Upah Kerja Lapangan, Pembesian, Bekisting & Pasangan Batu',
+      npwp: '31.712.904.6-403.000',
+      picName: 'Slamet Riyadi',
+      phone: '0813-8820-4500',
+      email: 'mandor.jaya@konstruksilapangan.id',
+      address: 'Jl. Pondok Gede Raya No. 48, Bekasi',
+      bankAccount: 'BRI 0341-01-009482-50-4 a.n. Slamet Riyadi',
+      contractNo: 'SPK-MDR/2026/006',
+      contractValue: 3_200_000_000,
+      contractStartDate: '2026-01-20',
+      contractEndDate: '2026-12-31',
+      status: 'aktif',
+      notes: 'Pembayaran termin opname mingguan berbasis progress fisik lapangan & absensi K3',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+}
+
+export function createDefaultCompanyChartOfAccounts(nowIso = new Date().toISOString()): CompanyCoaAccount[] {
+  const mk = (
+    code: string,
+    name: string,
+    category: CompanyCoaAccount['category'],
+    subGroup: string,
+    normalBalance: CompanyCoaAccount['normalBalance'],
+    description: string,
+  ): CompanyCoaAccount => ({
+    id: `coa-${code}`,
+    code,
+    name,
+    category,
+    subGroup,
+    normalBalance,
+    openingBalance: 0,
+    isSystem: true,
+    isActive: true,
+    description,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  });
+
+  return [
+    // ASET (1-xxxx)
+    mk('1-1001', 'Kas & Bank Operasional Terpadu', 'asset', 'Aset Lancar - Kas & Bank', 'debit', 'Saldo kas & giro operasional perusahaan (sinkron Modal, Pemasukan, Pengeluaran & Loan Ledger)'),
+    mk('1-1201', 'Piutang Usaha & Tagihan Termin Proyek', 'asset', 'Aset Lancar - Piutang', 'debit', 'Piutang termin kontrak proyek yang sudah ditagihkan atau berstatus Sebagian/Belum Lunas'),
+    mk('1-1301', 'PPN Masukan (Dapat Dikreditkan 11%)', 'asset', 'Aset Lancar - Pajak Dibayar Dimuka', 'debit', 'Kredit pajak PPN Masukan 11% atas pembelian material, sewa alat, dan biaya kena pajak'),
+    mk('1-1401', 'Uang Muka Pajak PPh (Pasal 23 / 25 / Final)', 'asset', 'Aset Lancar - Pajak Dibayar Dimuka', 'debit', 'Bukti potong pajak dibayar dimuka & pembayaran angsuran pajak'),
+    mk('1-2001', 'Aset Tetap — Alat Berat, Mesin & Kendaraan', 'asset', 'Aset Tetap', 'debit', 'Perolehan aset tetap konstruksi, excavator, truk, dan fasilitas workshop'),
+    mk('1-2099', 'Akumulasi Penyusutan Aset Tetap', 'asset', 'Aset Tetap (Kontra Aset)', 'credit', 'Akumulasi penyusutan non-kas atas alat berat, mesin, dan kendaraan proyek'),
+
+    // LIABILITAS (2-xxxx)
+    mk('2-1001', 'Utang Usaha Vendor & Subkontraktor', 'liability', 'Liabilitas Jangka Pendek', 'credit', 'Akrual tagihan material, subkontraktor, dan pemasok yang belum dibayar tunai'),
+    mk('2-1101', 'PPN Keluaran (11%)', 'liability', 'Liabilitas Jangka Pendek - Pajak', 'credit', 'PPN Keluaran 11% yang dipungut dari faktur termin proyek & pendapatan kena pajak'),
+    mk('2-1102', 'Utang PPh Pasal 21', 'liability', 'Liabilitas Jangka Pendek - Pajak', 'credit', 'Pemotongan PPh 21 karyawan, tenaga ahli, dan upah yang wajib disetor'),
+    mk('2-1103', 'Utang PPh Pasal 23', 'liability', 'Liabilitas Jangka Pendek - Pajak', 'credit', 'Pemotongan PPh 23 (2%) atas sewa peralatan & jasa pihak ketiga'),
+    mk('2-1104', 'Utang / Provisi PPh Final Konstruksi Pasal 4(2)', 'liability', 'Liabilitas Jangka Pendek - Pajak', 'credit', 'PPh Final jasa konstruksi Pasal 4(2) atas kontrak proyek konstruksi'),
+    mk('2-1201', 'Beban Masih Harus Dibayar (Accrued Expenses)', 'liability', 'Liabilitas Jangka Pendek', 'credit', 'Akrual upah lapangan, subkon, bunga bank, atau utilitas akhir periode'),
+    mk('2-1301', 'Pendapatan Ditangguhkan / Kontrak Termin', 'liability', 'Liabilitas Jangka Pendek', 'credit', 'Penyeimbang termin belum lunas / uang muka kontrak sebelum pengakuan kas'),
+    mk('2-2001', 'Utang Bank & Kredit Investasi (Loan Ledger)', 'liability', 'Liabilitas Jangka Panjang', 'credit', 'Outstanding fasilitas kredit bank (Mandiri, BCA, Sindikasi) tersinkron Loan Ledger'),
+
+    // EKUITAS (3-xxxx)
+    mk('3-1001', 'Modal Disetor Pemilik & Investor', 'equity', 'Ekuitas Pemilik', 'credit', 'Setoran modal saham pendirian & penyertaan investor ekuitas murni'),
+    mk('3-2001', 'Laba Ditahan (Retained Earnings)', 'equity', 'Saldo Laba', 'credit', 'Akumulasi laba ditahan tahun sebelumnya & cadangan ekuitas RUPS'),
+    mk('3-3001', 'Laba / (Rugi) Tahun Berjalan', 'equity', 'Saldo Laba Berjalan', 'credit', 'Ikhtisar laba bersih periode berjalan dari Laporan Laba Rugi'),
+    mk('3-4001', 'Prive / Dividen & Penyesuaian Ekuitas', 'equity', 'Pengurang Ekuitas', 'debit', 'Distribusi dividen, prive pemilik, atau penyesuaian langsung ekuitas'),
+
+    // PENDAPATAN (4-xxxx)
+    mk('4-1001', 'Pendapatan Kontrak Konstruksi & Proyek', 'revenue', 'Pendapatan Usaha', 'credit', 'Pendapatan termin proyek konstruksi, infrastruktur, pertambangan, dan EPC (DPP)'),
+    mk('4-2001', 'Pendapatan Sewa Alat & Pendapatan Lain-Lain', 'revenue', 'Pendapatan Di Luar Usaha', 'credit', 'Pendapatan non-kontrak utama seperti sewa gudang/alat dan pendapatan lain'),
+
+    // HPP PROYEK (5-xxxx)
+    mk('5-1001', 'HPP Proyek — Pembelian Material Konstruksi', 'cogs', 'Harga Pokok Pekerjaan (HPP)', 'debit', 'Biaya material beton, baja, aspal, BBM tambang, dan suplai proyek (DPP)'),
+    mk('5-1002', 'HPP Proyek — Biaya Langsung & Subkontraktor', 'cogs', 'Harga Pokok Pekerjaan (HPP)', 'debit', 'Biaya langsung pekerjaan lapangan, mandor/subkon, dan sinkronisasi WBS RAB'),
+    mk('5-1003', 'HPP Proyek — Sewa Alat Berat & Transportasi', 'cogs', 'Harga Pokok Pekerjaan (HPP)', 'debit', 'Biaya sewa crane, excavator, genset, BBM operasional lapangan, dan logistik'),
+    mk('5-1004', 'HPP Proyek — Penyusutan Alat Proyek (Non-Kas)', 'cogs', 'Harga Pokok Pekerjaan (HPP)', 'debit', 'Alokasi beban penyusutan non-kas peralatan konstruksi ke HPP proyek'),
+
+    // BEBAN OPERASIONAL & PAJAK (6-xxxx / 7-xxxx)
+    mk('6-1001', 'Beban Gaji & Tunjangan Staf Kantor', 'expense', 'Beban Operasional & Umum', 'debit', 'Gaji karyawan tetap, engineer kantor pusat, staf keuangan, dan tunjangan'),
+    mk('6-1002', 'Beban Operasional, Utilitas & Kantor', 'expense', 'Beban Operasional & Umum', 'debit', 'Listrik, internet, sewa kantor, ATK, serta operasional harian perusahaan'),
+    mk('6-1003', 'Beban Administrasi, Legal & Tender', 'expense', 'Beban Operasional & Umum', 'debit', 'Biaya administrasi bank, perizinan, jaminan bank/tender, dan notaris'),
+    mk('6-1004', 'Beban Penyusutan Aset Kantor (Non-Kas)', 'expense', 'Beban Penyusutan', 'debit', 'Beban penyusutan non-kas peralatan kantor, IT, dan kendaraan dinas'),
+    mk('6-2001', 'Beban Bunga Pinjaman Bank & Provisi Kredit', 'expense', 'Beban Keuangan', 'debit', 'Beban bunga kredit investasi/KMK & biaya provisi pembiayaan bank'),
+    mk('6-3001', 'Beban Tak Terduga / Non-Deductible Fiskal', 'expense', 'Beban Lainnya (Non-Deductible)', 'debit', 'Denda, sumbangan, atau pengeluaran tak terduga yang dikoreksi fiskal positif'),
+    mk('7-1001', 'Beban Pajak Final Pasal 4(2) & PPh Badan', 'expense', 'Beban Pajak Penghasilan', 'debit', 'Pengakuan beban PPh Final konstruksi Pasal 4(2) & pajak penghasilan badan'),
+  ];
+}
+
+export function createSeedGeneralJournals(nowIso = new Date().toISOString()): GeneralJournalEntry[] {
+  return [
+    {
+      id: 'gj-seed-001',
+      journalNo: 'JU-2026-0001',
+      date: '2026-10-31',
+      description: 'Penyusutan bulanan non-kas alat berat & peralatan proyek (Oktober 2026)',
+      referenceNo: 'MEMO-DEP-2026-10',
+      projectId: 'proj-konstruksi-01',
+      entryType: 'depreciation',
+      status: 'posted',
+      vatType: 'none',
+      vatAmount: 0,
+      pphType: 'none',
+      pphAmount: 0,
+      taxDeductibility: 'deductible',
+      lines: [
+        {
+          id: 'gjl-seed-001-1',
+          accountId: 'coa-5-1004',
+          accountCode: '5-1004',
+          accountName: 'HPP Proyek — Penyusutan Alat Proyek (Non-Kas)',
+          memo: 'Alokasi penyusutan crane & batching plant proyek PRJ-KNS-2026-01',
+          debit: 42_500_000,
+          credit: 0,
+        },
+        {
+          id: 'gjl-seed-001-2',
+          accountId: 'coa-1-2099',
+          accountCode: '1-2099',
+          accountName: 'Akumulasi Penyusutan Aset Tetap',
+          memo: 'Akumulasi penyusutan peralatan proyek Oktober 2026',
+          debit: 0,
+          credit: 42_500_000,
+        },
+      ],
+      totalDebit: 42_500_000,
+      totalCredit: 42_500_000,
+      createdBy: 'admin',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+    {
+      id: 'gj-seed-002',
+      journalNo: 'JU-2026-0002',
+      date: '2026-11-15',
+      description: 'Akrual bunga kredit investasi & modal kerja bank bulan November 2026 (Non-Kas)',
+      referenceNo: 'MEMO-INT-2026-11',
+      entryType: 'accrual',
+      status: 'posted',
+      vatType: 'none',
+      vatAmount: 0,
+      pphType: 'none',
+      pphAmount: 0,
+      taxDeductibility: 'deductible',
+      lines: [
+        {
+          id: 'gjl-seed-002-1',
+          accountId: 'coa-6-2001',
+          accountCode: '6-2001',
+          accountName: 'Beban Bunga Pinjaman Bank & Provisi Kredit',
+          memo: 'Akrual beban bunga fasilitas kredit berjalan November 2026',
+          debit: 110_500_000,
+          credit: 0,
+        },
+        {
+          id: 'gjl-seed-002-2',
+          accountId: 'coa-2-1201',
+          accountCode: '2-1201',
+          accountName: 'Beban Masih Harus Dibayar (Accrued Expenses)',
+          memo: 'Kewajiban bunga masih harus dibayar akhir periode',
+          debit: 0,
+          credit: 110_500_000,
+        },
+      ],
+      totalDebit: 110_500_000,
+      totalCredit: 110_500_000,
+      createdBy: 'admin',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
+}
 
 function createSeedAccountingState(): CompanyAccountingState {
   const now = new Date().toISOString();
   return {
     companyName: 'PT Nusantara Konstruksi & Energi Mandiri',
     updatedAt: now.slice(0, 10),
+    chartOfAccounts: createDefaultCompanyChartOfAccounts(now),
+    journalEntries: createSeedGeneralJournals(now),
+    vendors: createSeedVendors(now),
     initialCapitals: [
       {
         id: 'cap-01',
@@ -218,6 +534,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         paymentMethod: 'Transfer Bank',
         proofNote: 'Faktur Pajak & Surat Jalan Proyek PRJ-KNS-2026-01',
         projectId: 'proj-konstruksi-01',
+        vendorId: 'vnd-01',
+        vendorName: 'PT Krakatau Steel Niaga',
         createdAt: '2026-07-22T11:00:00Z',
         updatedAt: '2026-07-22T11:00:00Z',
       },
@@ -234,6 +552,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         paymentMethod: 'Transfer Bank',
         proofNote: 'BA Opname Lapangan PRJ-KNS-2026-01',
         projectId: 'proj-konstruksi-01',
+        vendorId: 'vnd-04',
+        vendorName: 'CV Karya Konstruksi Sipil',
         createdAt: '2026-08-14T15:30:00Z',
         updatedAt: '2026-08-14T15:30:00Z',
       },
@@ -250,6 +570,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         paymentMethod: 'Cek / Giro',
         proofNote: 'BAST & Opname Final PRJ-INF-2026-02',
         projectId: 'proj-infra-selesai-01',
+        vendorId: 'vnd-04',
+        vendorName: 'CV Karya Konstruksi Sipil',
         createdAt: '2026-08-25T16:00:00Z',
         updatedAt: '2026-08-25T16:00:00Z',
       },
@@ -266,6 +588,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         paymentMethod: 'Transfer Bank',
         proofNote: 'Faktur Vendor Material PRJ-INF-2026-02',
         projectId: 'proj-infra-selesai-01',
+        vendorId: 'vnd-02',
+        vendorName: 'PT Semen Indonesia Distributor',
         createdAt: '2026-08-28T13:00:00Z',
         updatedAt: '2026-08-28T13:00:00Z',
       },
@@ -282,6 +606,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         paymentMethod: 'Transfer Bank',
         proofNote: 'Timesheet Alat Berat & Invoice Vendor PRJ-MIN-2026-04',
         projectId: 'proj-mining-01',
+        vendorId: 'vnd-05',
+        vendorName: 'PT Nusantara Heavy Equipment Rental',
         createdAt: '2026-09-10T10:30:00Z',
         updatedAt: '2026-09-10T10:30:00Z',
       },
@@ -298,6 +624,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         paymentMethod: 'Transfer Bank',
         proofNote: 'Rekap Pertamina Patra Niaga PRJ-MIN-2026-04',
         projectId: 'proj-mining-01',
+        vendorId: 'vnd-03',
+        vendorName: 'PT Pertamina Patra Niaga',
         createdAt: '2026-09-24T17:10:00Z',
         updatedAt: '2026-09-24T17:10:00Z',
       },
@@ -362,6 +690,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         paymentMethod: 'Transfer Bank',
         proofNote: 'BA Opname Kemajuan Fisik PRJ-PTN-2026-08',
         projectId: 'proj-peternakan-01',
+        vendorId: 'vnd-04',
+        vendorName: 'CV Karya Konstruksi Sipil',
         createdAt: '2026-10-24T13:30:00Z',
         updatedAt: '2026-10-24T13:30:00Z',
       },
@@ -441,6 +771,8 @@ function createSeedAccountingState(): CompanyAccountingState {
         realizedAmount: 1_925_000_000,
         paymentMethod: 'Transfer Bank',
         proofNote: 'Sinkron CoA Internal 6-1001 · Rekap Payroll Tahunan',
+        vendorId: 'vnd-06',
+        vendorName: 'Tim Mandor Konstruksi Jaya',
         createdAt: '2026-11-16T16:00:00Z',
         updatedAt: '2026-11-16T16:00:00Z',
       },
@@ -511,9 +843,24 @@ function createSeedAccountingState(): CompanyAccountingState {
 export class AccountingStore {
   private filePath: string;
   private state: CompanyAccountingState;
+  private migratedOnLoad = false;
 
   constructor() {
     this.filePath = getDataFilePath('company-accounting.json');
+    this.state = this.loadState();
+  }
+
+  consumeMigratedOnLoad(): boolean {
+    const flag = this.migratedOnLoad;
+    this.migratedOnLoad = false;
+    return flag;
+  }
+
+  touchSave(): void {
+    this.save();
+  }
+
+  reloadFromDisk(): void {
     this.state = this.loadState();
   }
 
@@ -545,19 +892,45 @@ export class AccountingStore {
       if (isUntouchedOldSeed) {
         const seed = createSeedAccountingState();
         safeAtomicWrite(this.filePath, seed);
+        this.migratedOnLoad = true;
         return seed;
       }
       // Migrasi standar akuntansi: pisahkan liabilitas pinjaman bank dari ekuitas Modal Awal
       const pureEquityCapitals = parsed.initialCapitals.filter(
         (c) => (c.sourceType as string) !== 'pinjaman',
       );
-      if (pureEquityCapitals.length !== parsed.initialCapitals.length) {
+      const hasCoa = Array.isArray(parsed.chartOfAccounts) && parsed.chartOfAccounts.length > 0;
+      const hasJournals = Array.isArray(parsed.journalEntries);
+      const hasVendors = Array.isArray(parsed.vendors);
+      if (
+        pureEquityCapitals.length !== parsed.initialCapitals.length ||
+        !hasCoa ||
+        !hasJournals ||
+        !hasVendors
+      ) {
+        const nowIso = new Date().toISOString();
+        const nextExpenses = !hasVendors
+          ? parsed.expenses.map((exp) => {
+              if (exp.vendorId) return exp;
+              const binding = SEED_EXPENSE_VENDOR_BINDINGS[exp.id];
+              return binding ? { ...exp, ...binding } : exp;
+            })
+          : parsed.expenses;
         const migrated: CompanyAccountingState = {
           ...parsed,
           initialCapitals: pureEquityCapitals,
-          updatedAt: new Date().toISOString().slice(0, 10),
+          expenses: nextExpenses,
+          chartOfAccounts: hasCoa
+            ? parsed.chartOfAccounts
+            : createDefaultCompanyChartOfAccounts(nowIso),
+          journalEntries: hasJournals
+            ? parsed.journalEntries
+            : createSeedGeneralJournals(nowIso),
+          vendors: hasVendors ? parsed.vendors : createSeedVendors(nowIso),
+          updatedAt: nowIso.slice(0, 10),
         };
         safeAtomicWrite(this.filePath, migrated);
+        this.migratedOnLoad = true;
         return migrated;
       }
       return parsed;
@@ -638,12 +1011,21 @@ export class AccountingStore {
     const pureEquityCapitals = (nextState.initialCapitals || []).filter(
       (c) => (c.sourceType as string) !== 'pinjaman',
     );
+    const nowIso = new Date().toISOString();
     this.state = {
       companyName: nextState.companyName.trim(),
       initialCapitals: pureEquityCapitals,
       incomes: Array.isArray(nextState.incomes) ? nextState.incomes : [],
       expenses: Array.isArray(nextState.expenses) ? nextState.expenses : [],
-      updatedAt: new Date().toISOString().slice(0, 10),
+      chartOfAccounts:
+        Array.isArray(nextState.chartOfAccounts) && nextState.chartOfAccounts.length > 0
+          ? nextState.chartOfAccounts
+          : createDefaultCompanyChartOfAccounts(nowIso),
+      journalEntries: Array.isArray(nextState.journalEntries)
+        ? nextState.journalEntries
+        : createSeedGeneralJournals(nowIso),
+      vendors: Array.isArray(nextState.vendors) ? nextState.vendors : [],
+      updatedAt: nowIso.slice(0, 10),
     };
     this.save();
     return this.state;
@@ -721,10 +1103,17 @@ export class AccountingStore {
     }
 
     this.state = {
+      ...this.state,
       companyName: params.companyName ? validateCompanyNameInput(params.companyName) : this.state.companyName,
       initialCapitals: nextCapitals,
       incomes: nextIncomes,
       expenses: nextExpenses,
+      chartOfAccounts:
+        Array.isArray(this.state.chartOfAccounts) && this.state.chartOfAccounts.length > 0
+          ? this.state.chartOfAccounts
+          : createDefaultCompanyChartOfAccounts(now),
+      journalEntries: Array.isArray(this.state.journalEntries) ? this.state.journalEntries : [],
+      vendors: Array.isArray(this.state.vendors) ? this.state.vendors : [],
       updatedAt: now.slice(0, 10),
     };
     this.save();
@@ -1018,5 +1407,329 @@ export class AccountingStore {
       syncedLoansCount,
       reconciledProjectsCount,
     };
+  }
+
+  // CHART OF ACCOUNTS (COA)
+  addCoaAccount(rawInput: unknown): { account: CompanyCoaAccount; state: CompanyAccountingState } {
+    const clean = validateCompanyCoaAccountInput(rawInput);
+    const list = Array.isArray(this.state.chartOfAccounts)
+      ? [...this.state.chartOfAccounts]
+      : createDefaultCompanyChartOfAccounts();
+    if (list.some((a) => a.code.toLowerCase() === clean.code.toLowerCase())) {
+      throw new Error(`Kode akun COA "${clean.code}" sudah terdaftar.`);
+    }
+    const now = new Date().toISOString();
+    const account: CompanyCoaAccount = {
+      ...clean,
+      id: `coa-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      isSystem: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const nextList = [...list, account].sort((a, b) => a.code.localeCompare(b.code));
+    this.state = {
+      ...this.state,
+      chartOfAccounts: nextList,
+    };
+    this.save();
+    return { account, state: this.state };
+  }
+
+  updateCoaAccount(
+    id: string,
+    rawInput: unknown,
+  ): { before: CompanyCoaAccount; account: CompanyCoaAccount; state: CompanyAccountingState } {
+    const list = Array.isArray(this.state.chartOfAccounts)
+      ? [...this.state.chartOfAccounts]
+      : createDefaultCompanyChartOfAccounts();
+    const existing = list.find((a) => a.id === id);
+    if (!existing) {
+      throw new Error('Akun COA tidak ditemukan.');
+    }
+    const clean = validateCompanyCoaAccountInput({ ...existing, ...(rawInput as object) });
+    if (
+      list.some(
+        (a) => a.id !== id && a.code.toLowerCase() === clean.code.toLowerCase(),
+      )
+    ) {
+      throw new Error(`Kode akun COA "${clean.code}" sudah digunakan akun lain.`);
+    }
+    const updated: CompanyCoaAccount = {
+      ...existing,
+      ...clean,
+      id: existing.id,
+      isSystem: existing.isSystem,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.state = {
+      ...this.state,
+      chartOfAccounts: list
+        .map((a) => (a.id === id ? updated : a))
+        .sort((a, b) => a.code.localeCompare(b.code)),
+    };
+    this.save();
+    return { before: existing, account: updated, state: this.state };
+  }
+
+  deleteCoaAccount(id: string): { deleted: CompanyCoaAccount; state: CompanyAccountingState } {
+    const list = Array.isArray(this.state.chartOfAccounts)
+      ? [...this.state.chartOfAccounts]
+      : createDefaultCompanyChartOfAccounts();
+    const existing = list.find((a) => a.id === id);
+    if (!existing) {
+      throw new Error('Akun COA tidak ditemukan.');
+    }
+    if (existing.isSystem) {
+      throw new Error('Akun standar sistem tidak dapat dihapus agar konsistensi laporan terjaga.');
+    }
+    const usedInJournal = (this.state.journalEntries || []).some((j) =>
+      j.lines.some((l) => l.accountId === id || l.accountCode === existing.code),
+    );
+    if (usedInJournal) {
+      throw new Error(
+        `Akun ${existing.code} (${existing.name}) masih digunakan pada entri Jurnal Umum.`,
+      );
+    }
+    this.state = {
+      ...this.state,
+      chartOfAccounts: list.filter((a) => a.id !== id),
+    };
+    this.save();
+    return { deleted: existing, state: this.state };
+  }
+
+  // GENERAL JOURNALS (NON-CASH & ADJUSTMENTS)
+  addJournalEntry(
+    rawInput: unknown,
+    createdBy?: string,
+  ): { journal: GeneralJournalEntry; state: CompanyAccountingState } {
+    const clean = validateGeneralJournalInput(rawInput);
+    const list = Array.isArray(this.state.journalEntries) ? [...this.state.journalEntries] : [];
+    const now = new Date().toISOString();
+    const journal: GeneralJournalEntry = {
+      ...clean,
+      id: `gj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdBy,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.state = {
+      ...this.state,
+      journalEntries: [journal, ...list].sort((a, b) => b.date.localeCompare(a.date)),
+    };
+    this.save();
+    return { journal, state: this.state };
+  }
+
+  updateJournalEntry(
+    id: string,
+    rawInput: unknown,
+  ): { before: GeneralJournalEntry; journal: GeneralJournalEntry; state: CompanyAccountingState } {
+    const list = Array.isArray(this.state.journalEntries) ? [...this.state.journalEntries] : [];
+    const existing = list.find((j) => j.id === id);
+    if (!existing) {
+      throw new Error('Entri Jurnal Umum tidak ditemukan.');
+    }
+    const clean = validateGeneralJournalInput({ ...existing, ...(rawInput as object) });
+    const updated: GeneralJournalEntry = {
+      ...existing,
+      ...clean,
+      id: existing.id,
+      createdBy: existing.createdBy,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.state = {
+      ...this.state,
+      journalEntries: list
+        .map((j) => (j.id === id ? updated : j))
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    };
+    this.save();
+    return { before: existing, journal: updated, state: this.state };
+  }
+
+  deleteJournalEntry(id: string): { deleted: GeneralJournalEntry; state: CompanyAccountingState } {
+    const list = Array.isArray(this.state.journalEntries) ? [...this.state.journalEntries] : [];
+    const existing = list.find((j) => j.id === id);
+    if (!existing) {
+      throw new Error('Entri Jurnal Umum tidak ditemukan.');
+    }
+    this.state = {
+      ...this.state,
+      journalEntries: list.filter((j) => j.id !== id),
+    };
+    this.save();
+    return { deleted: existing, state: this.state };
+  }
+
+  // TAX & FISCAL DEDUCTIBILITY TAGGING ON EXISTING TRANSACTIONS
+  updateTransactionTaxTag(params: {
+    sourceType: 'income' | 'expense';
+    id: string;
+    vatEnabled: boolean;
+    vatRate: number;
+    pphType: PphTaxType;
+    pphRate: number;
+    taxDeductibility?: TaxDeductibility;
+    taxInvoiceNo?: string;
+  }): { targetLabel: string; state: CompanyAccountingState } {
+    const vatRate = params.vatEnabled
+      ? validateStrictNumber(params.vatRate ?? 11, {
+          label: 'Tarif PPN (%)',
+          min: 0,
+          max: 25,
+          allowZero: true,
+        })
+      : 0;
+    const pphRate =
+      params.pphType !== 'none'
+        ? validateStrictNumber(params.pphRate ?? 0, {
+            label: 'Tarif PPh (%)',
+            min: 0,
+            max: 35,
+            allowZero: true,
+          })
+        : 0;
+    const taxInvoiceNo = sanitizeText(params.taxInvoiceNo, 60) || undefined;
+    const now = new Date().toISOString();
+
+    if (params.sourceType === 'income') {
+      const existing = this.state.incomes.find((i) => i.id === params.id);
+      if (!existing) throw new Error('Data pemasukan tidak ditemukan.');
+      const gross = Math.max(0, Math.round(existing.realizedAmount || 0));
+      const dppAmount =
+        params.vatEnabled && vatRate > 0 && gross > 0
+          ? Math.round((gross * 100) / (100 + vatRate))
+          : gross;
+      const vatAmount = params.vatEnabled && vatRate > 0 ? gross - dppAmount : 0;
+      const pphType =
+        params.pphType === 'pph_4_2' || params.pphType === 'pph_23' ? params.pphType : 'none';
+      const pphAmount = pphType !== 'none' && pphRate > 0 ? Math.round((dppAmount * pphRate) / 100) : 0;
+
+      const updated: CompanyIncomeEntry = {
+        ...existing,
+        vatEnabled: params.vatEnabled,
+        vatRate,
+        vatAmount,
+        dppAmount,
+        pphType,
+        pphRate,
+        pphAmount,
+        taxInvoiceNo,
+        updatedAt: now,
+      };
+      this.state = {
+        ...this.state,
+        incomes: this.state.incomes.map((i) => (i.id === params.id ? updated : i)),
+      };
+      this.save();
+      return { targetLabel: `${existing.transactionNo} - ${existing.source}`, state: this.state };
+    }
+
+    const existing = this.state.expenses.find((e) => e.id === params.id);
+    if (!existing) throw new Error('Data pengeluaran tidak ditemukan.');
+    const gross = Math.max(0, Math.round(existing.realizedAmount || 0));
+    const dppAmount =
+      params.vatEnabled && vatRate > 0 && gross > 0
+        ? Math.round((gross * 100) / (100 + vatRate))
+        : gross;
+    const vatAmount = params.vatEnabled && vatRate > 0 ? gross - dppAmount : 0;
+    const pphAmount =
+      params.pphType !== 'none' && pphRate > 0 ? Math.round((dppAmount * pphRate) / 100) : 0;
+    const taxDeductibility: TaxDeductibility =
+      params.taxDeductibility === 'non_deductible' ? 'non_deductible' : 'deductible';
+
+    const updated: CompanyExpenseEntry = {
+      ...existing,
+      vatEnabled: params.vatEnabled,
+      vatRate,
+      vatAmount,
+      dppAmount,
+      pphType: params.pphType,
+      pphRate,
+      pphAmount,
+      taxDeductibility,
+      taxInvoiceNo,
+      updatedAt: now,
+    };
+    this.state = {
+      ...this.state,
+      expenses: this.state.expenses.map((e) => (e.id === params.id ? updated : e)),
+    };
+    this.save();
+    return { targetLabel: `${existing.receiptNo} - ${existing.description}`, state: this.state };
+  }
+
+  // VENDORS / REKANAN DIRECTORY
+  addVendor(rawInput: unknown): { vendor: VendorProfile; state: CompanyAccountingState } {
+    const clean = validateVendorInput(rawInput, 'id');
+    const list = Array.isArray(this.state.vendors) ? [...this.state.vendors] : [];
+    if (list.some((v) => v.code.toLowerCase() === clean.code.toLowerCase())) {
+      throw new Error(`Kode vendor "${clean.code}" sudah terdaftar di direktori.`);
+    }
+    const now = new Date().toISOString();
+    const vendor: VendorProfile = {
+      ...clean,
+      id: `vnd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.state = {
+      ...this.state,
+      vendors: [vendor, ...list],
+    };
+    this.save();
+    return { vendor, state: this.state };
+  }
+
+  updateVendor(
+    id: string,
+    rawInput: unknown,
+  ): { before: VendorProfile; vendor: VendorProfile; state: CompanyAccountingState } {
+    const list = Array.isArray(this.state.vendors) ? [...this.state.vendors] : [];
+    const existing = list.find((v) => v.id === id);
+    if (!existing) {
+      throw new Error('Data vendor tidak ditemukan.');
+    }
+    const clean = validateVendorInput({ ...existing, ...(rawInput as object) }, 'id');
+    if (list.some((v) => v.id !== id && v.code.toLowerCase() === clean.code.toLowerCase())) {
+      throw new Error(`Kode vendor "${clean.code}" sudah digunakan rekanan lain.`);
+    }
+    const updated: VendorProfile = {
+      ...existing,
+      ...clean,
+      id: existing.id,
+      createdAt: existing.createdAt,
+      updatedAt: new Date().toISOString(),
+    };
+    const nextExpenses =
+      clean.name !== existing.name
+        ? this.state.expenses.map((e) =>
+            e.vendorId === existing.id ? { ...e, vendorName: clean.name } : e,
+          )
+        : this.state.expenses;
+    this.state = {
+      ...this.state,
+      vendors: list.map((v) => (v.id === id ? updated : v)),
+      expenses: nextExpenses,
+    };
+    this.save();
+    return { before: existing, vendor: updated, state: this.state };
+  }
+
+  deleteVendor(id: string): { deleted: VendorProfile; state: CompanyAccountingState } {
+    const list = Array.isArray(this.state.vendors) ? [...this.state.vendors] : [];
+    const existing = list.find((v) => v.id === id);
+    if (!existing) {
+      throw new Error('Data vendor tidak ditemukan.');
+    }
+    this.state = {
+      ...this.state,
+      vendors: list.filter((v) => v.id !== id),
+    };
+    this.save();
+    return { deleted: existing, state: this.state };
   }
 }

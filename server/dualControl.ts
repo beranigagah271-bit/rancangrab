@@ -49,6 +49,10 @@ export class DualControlStore {
     safeAtomicWrite(this.filePath, this.requests);
   }
 
+  reloadFromDisk(): void {
+    this.requests = loadQueue();
+  }
+
   list(): DualControlRequest[] {
     return this.requests;
   }
@@ -172,9 +176,11 @@ export class DualControlStore {
         403,
       );
     }
-    if (params.decision === 'reject' && (!params.note || params.note.trim().length < 3)) {
+    if (!params.note || params.note.trim().length < 3) {
       throw new DualControlError(
-        'Penolakan (Reject) wajib disertai catatan alasan minimal 3 karakter untuk jejak audit.',
+        params.decision === 'approve'
+          ? 'Persetujuan (Approve) wajib disertai catatan audit minimal 3 karakter untuk jejak audit.'
+          : 'Penolakan (Reject) wajib disertai catatan alasan minimal 3 karakter untuk jejak audit.',
         400,
       );
     }

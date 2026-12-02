@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Clock, MapPin, RefreshCw, Search, ShieldCheck, User } from 'lucide-react';
+import { Clock, MapPin, Search, ShieldCheck, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.tsx';
 import type { AuditLogEntry, UserRole } from '../types/rab.ts';
 import { CollapsibleSection } from './CollapsibleSection.tsx';
+import { NavigationControlBar } from './NavigationControlBar.tsx';
 
 interface AuditHistoryViewProps {
   apiFetch: (input: string, init?: RequestInit) => Promise<Response>;
@@ -37,7 +38,7 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
 
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
   const [categoryFilter, setCategoryFilter] = useState<
-    'all' | 'dual_control' | 'auth' | 'project_rab' | 'pricing' | 'accounting'
+    'all' | 'dual_control' | 'auth' | 'project_rab' | 'pricing' | 'accounting' | 'pipeline' | 'hr'
   >('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
@@ -81,6 +82,8 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
       }
       if (categoryFilter === 'project_rab' && entry.category !== 'project_rab') return false;
       if (categoryFilter === 'accounting' && entry.category !== 'accounting') return false;
+      if (categoryFilter === 'pipeline' && entry.category !== 'pipeline') return false;
+      if (categoryFilter === 'hr' && entry.category !== 'hr') return false;
       if (
         categoryFilter === 'pricing' &&
         entry.category !== 'unit_price' &&
@@ -126,20 +129,14 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
           <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.dashboard.auditHistory.subtitle}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadLogs}
-          disabled={loading}
-          className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap shrink-0 sm:self-auto"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {t.dashboard.auditHistory.reloadBtn}
-        </button>
+        <div className="shrink-0 self-start sm:self-auto">
+          <NavigationControlBar onExtraRefresh={loadLogs} externalRefreshing={loading} />
+        </div>
       </div>
 
       {/* Summary KPI Strip */}
-      <div className="grid grid-cols-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="min-w-0 p-4">
+      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="min-w-0 bg-white p-4">
           <div
             className="truncate text-xs font-medium text-slate-500"
             title={t.dashboard.auditHistory.kpiTotalTitle}
@@ -156,7 +153,7 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
             {t.dashboard.auditHistory.kpiTotalSub}
           </div>
         </div>
-        <div className="min-w-0 p-4">
+        <div className="min-w-0 bg-white p-4">
           <div
             className="truncate text-xs font-medium text-slate-500"
             title={t.dashboard.auditHistory.kpiAdminTitle}
@@ -173,7 +170,7 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
             {t.dashboard.auditHistory.kpiAdminSub}
           </div>
         </div>
-        <div className="min-w-0 p-4">
+        <div className="min-w-0 bg-white p-4">
           <div
             className="truncate text-xs font-medium text-slate-500"
             title={t.dashboard.auditHistory.kpiEstimatorTitle}
@@ -190,7 +187,7 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
             {t.dashboard.auditHistory.kpiEstimatorSub}
           </div>
         </div>
-        <div className="min-w-0 p-4">
+        <div className="min-w-0 bg-white p-4">
           <div
             className="truncate text-xs font-medium text-slate-500"
             title={t.dashboard.auditHistory.kpiEditTitle}
@@ -232,13 +229,14 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Role segmented filter */}
-            <div className="inline-flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+            <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
               {(
                 [
                   { id: 'all', label: t.dashboard.auditHistory.roleAll },
                   { id: 'Administrator', label: t.dashboard.auditHistory.roleAdmin },
                   { id: 'Estimator', label: t.dashboard.auditHistory.roleEstimator },
                   { id: 'Project Manager', label: t.dashboard.auditHistory.rolePm },
+                  { id: 'HR', label: t.dashboard.auditHistory.roleHr },
                 ] as const
               ).map((tab) => (
                 <button
@@ -261,11 +259,13 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
               {(
                 [
                   { id: 'all', label: t.dashboard.auditHistory.catAll },
+                  { id: 'pipeline', label: t.dashboard.auditHistory.catPipeline },
                   { id: 'dual_control', label: t.dashboard.auditHistory.catDualControl },
                   { id: 'auth', label: t.dashboard.auditHistory.catAuth },
                   { id: 'project_rab', label: t.dashboard.auditHistory.catRab },
                   { id: 'pricing', label: t.dashboard.auditHistory.catPricing },
                   { id: 'accounting', label: t.dashboard.auditHistory.catAccounting },
+                  { id: 'hr', label: t.dashboard.auditHistory.catHr },
                 ] as const
               ).map((tab) => (
                 <button
@@ -318,22 +318,22 @@ export function AuditHistoryView({ apiFetch }: AuditHistoryViewProps) {
           </div>
         ) : (
           <div className="max-h-[500px] overflow-x-auto overflow-y-auto scroll-thin">
-            <table className="w-full border-collapse text-left text-xs text-slate-700">
+            <table className="w-full min-w-[980px] border-collapse text-left text-xs text-slate-700">
               <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
                 <tr>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="min-w-[125px] px-4 py-3 whitespace-nowrap">
                     {t.dashboard.auditHistory.colTime}
                   </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="min-w-[180px] px-4 py-3 whitespace-nowrap">
                     {t.dashboard.auditHistory.colUserRole}
                   </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="min-w-[210px] px-4 py-3 whitespace-nowrap">
                     {t.dashboard.auditHistory.colLocationDevice}
                   </th>
-                  <th className="px-4 py-3 whitespace-nowrap">
+                  <th className="min-w-[220px] px-4 py-3 whitespace-nowrap">
                     {t.dashboard.auditHistory.colActivityTarget}
                   </th>
-                  <th className="px-4 py-3">
+                  <th className="min-w-[280px] px-4 py-3">
                     {t.dashboard.auditHistory.colEditedDetails}
                   </th>
                 </tr>

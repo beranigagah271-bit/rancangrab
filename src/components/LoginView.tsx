@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Eye, EyeOff, Lock, LogIn, ShieldCheck, User } from 'lucide-react';
+import { CheckCircle2, Clock, Eye, EyeOff, Lock, LogIn, ShieldCheck, User } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext.tsx';
 import type { AuthSessionResponse } from '../types/rab.ts';
 import { LanguageSwitcher } from './LanguageSwitcher.tsx';
 
 export interface LogoutSummaryInfo {
   loggedOutAt: string;
+  reason?: 'manual' | 'idle_timeout';
 }
 
 interface LoginViewProps {
@@ -131,13 +132,31 @@ export function LoginView({ onAuthenticated, logoutSummary }: LoginViewProps) {
           {logoutSummary && (
             <div
               role="status"
-              className="flex items-start gap-2.5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900"
+              className={`flex items-start gap-2.5 rounded-lg border px-4 py-3 text-xs ${
+                logoutSummary.reason === 'idle_timeout'
+                  ? 'border-amber-200 bg-amber-50 text-amber-950'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              }`}
             >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              {logoutSummary.reason === 'idle_timeout' ? (
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+              ) : (
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              )}
               <div className="min-w-0 space-y-0.5 leading-relaxed">
-                <div className="font-semibold">{t.login.logoutBannerTitle}</div>
-                <p className="text-emerald-800">
-                  {t.login.logoutBannerBody(logoutSummary.loggedOutAt)}
+                <div className="font-semibold">
+                  {logoutSummary.reason === 'idle_timeout'
+                    ? t.login.idleLogoutBannerTitle
+                    : t.login.logoutBannerTitle}
+                </div>
+                <p
+                  className={
+                    logoutSummary.reason === 'idle_timeout' ? 'text-amber-900' : 'text-emerald-800'
+                  }
+                >
+                  {logoutSummary.reason === 'idle_timeout'
+                    ? t.login.idleLogoutBannerBody(logoutSummary.loggedOutAt)
+                    : t.login.logoutBannerBody(logoutSummary.loggedOutAt)}
                 </p>
               </div>
             </div>

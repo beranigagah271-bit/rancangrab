@@ -1,6 +1,8 @@
 import { AlertTriangle, Calculator, Layers, Plus, Search, Trash2, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext.tsx';
+import { useOptionalNavigation } from '../context/NavigationContext.tsx';
+import { NavigationControlBar } from './NavigationControlBar.tsx';
 import type {
   AhspComponent,
   AhspRecipe,
@@ -8,6 +10,7 @@ import type {
   RabProject,
   UnitPriceItem,
   UserRole,
+  VendorProfile,
 } from '../types/rab.ts';
 import {
   PROJECT_SECTOR_OPTIONS,
@@ -23,6 +26,7 @@ interface AhspBuilderViewProps {
   ahspRecipes: AhspRecipe[];
   unitPrices: UnitPriceItem[];
   projects: RabProject[];
+  vendors?: VendorProfile[];
   regionalIndex: number;
   userRole?: UserRole;
   onCreateAhsp: (recipe: Omit<AhspRecipe, 'id'>) => Promise<AhspRecipe>;
@@ -34,6 +38,7 @@ export function AhspBuilderView({
   ahspRecipes,
   unitPrices,
   projects,
+  vendors = [],
   regionalIndex,
   userRole,
   onCreateAhsp,
@@ -41,12 +46,20 @@ export function AhspBuilderView({
   onDeleteAhsp,
 }: AhspBuilderViewProps) {
   const { t, language } = useLanguage();
+  const nav = useOptionalNavigation();
   const canEdit = !userRole || userRole === 'Administrator';
   const canDelete = !userRole || userRole === 'Administrator';
   const [sectorFilter, setSectorFilter] = useState<'all' | ProjectSector>('all');
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string>(ahspRecipes[0]?.id || '');
   const [showNewModal, setShowNewModal] = useState(false);
+
+  useEffect(() => {
+    const detail = nav?.location.detail;
+    if (detail?.kind === 'ahsp_recipe') {
+      setSelectedId(detail.id);
+    }
+  }, [nav?.location.detail]);
   const [viewError, setViewError] = useState<string | null>(null);
   const [modalError, setModalError] = useState<string | null>(null);
 
@@ -71,6 +84,16 @@ export function AhspBuilderView({
     [unitPrices],
   );
 
+  const vendorLookup = useMemo(() => {
+    const byId = new Map<string, VendorProfile>();
+    const byName = new Map<string, VendorProfile>();
+    for (const v of vendors) {
+      byId.set(v.id, v);
+      byName.set(v.name.trim().toLowerCase(), v);
+    }
+    return { byId, byName };
+  }, [vendors]);
+
   const filteredRecipes = useMemo(() => {
     const q = search.trim().toLowerCase();
     return ahspRecipes.filter((r) => {
@@ -82,6 +105,22 @@ export function AhspBuilderView({
 
   const activeRecipe =
     ahspRecipes.find((r) => r.id === selectedId) || filteredRecipes[0] || ahspRecipes[0];
+
+  const activeLinkedVendorCount = useMemo(() => {
+    if (!activeRecipe) return 0;
+    const matchedVendorKeys = new Set<string>();
+    for (const comp of activeRecipe.components) {
+      const up = unitPriceMap.get(comp.unitPriceId);
+      if (!up) continue;
+      const vendor =
+        (up.vendorId && vendorLookup.byId.get(up.vendorId)) ||
+        (up.supplier ? vendorLookup.byName.get(up.supplier.trim().toLowerCase()) : undefined);
+      if (vendor) {
+        matchedVendorKeys.add(vendor.id);
+      }
+    }
+    return matchedVendorKeys.size;
+  }, [activeRecipe, unitPriceMap, vendorLookup]);
 
   const usageCountMap = useMemo(() => {
     const counts = new Map<string, number>();
@@ -203,23 +242,26 @@ export function AhspBuilderView({
           </p>
         </div>
 
-        {canEdit ? (
-          <button
-            type="button"
-            onClick={() => {
-              setModalError(null);
-              setShowNewModal(true);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t.costEngineering.ahsp.createBtn}
-          </button>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 shrink-0">
-            {t.costEngineering.ahsp.inquiryNotice}
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <NavigationControlBar />
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={() => {
+                setModalError(null);
+                setShowNewModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t.costEngineering.ahsp.createBtn}
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 shrink-0">
+              {t.costEngineering.ahsp.inquiryNotice}
+            </span>
+          )}
+        </div>
       </div>
 
       {viewError && (
@@ -292,7 +334,17 @@ export function AhspBuilderView({
                 <button
                   key={rec.id}
                   type="button"
-                  onClick={() => setSelectedId(rec.id)}
+                  onClick={() => {
+                    setSelectedId(rec.id);
+                    nav?.openDetail(
+                      {
+                        kind: 'ahsp_recipe',
+                        id: rec.id,
+                        label: `${rec.code} — ${rec.name}`,
+                      },
+                      { replace: nav.location.detail?.kind === 'ahsp_recipe' },
+                    );
+                  }}
                   className={`block w-full px-4 py-3 text-left transition-colors ${
                     isSelected ? 'bg-blue-50/70' : 'hover:bg-slate-50'
                   }`}
@@ -348,8 +400,8 @@ export function AhspBuilderView({
           ) : (
             <div className="p-5 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
+                <div className="min-w-0 basis-full sm:basis-auto sm:min-w-[220px] flex-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     <span className="font-mono font-semibold text-blue-700">
                       {activeRecipe.code}
                     </span>
@@ -357,6 +409,14 @@ export function AhspBuilderView({
                     <span>{t.domain.sectors[activeRecipe.sector]?.label || activeRecipe.sector}</span>
                     <span aria-hidden="true">·</span>
                     <span>{t.costEngineering.ahsp.outputUnitLabel(activeRecipe.outputUnit)}</span>
+                    {activeLinkedVendorCount > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-800">
+                          {t.costEngineering.ahsp.linkedVendorsSummary(activeLinkedVendorCount)}
+                        </span>
+                      </>
+                    )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-semibold text-slate-900">{activeRecipe.name}</h2>
@@ -365,9 +425,9 @@ export function AhspBuilderView({
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">{activeRecipe.notes}</p>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-end gap-3 shrink-0">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {t.costEngineering.ahsp.overheadProfitLabel}
                     </label>
                     <input
@@ -389,7 +449,7 @@ export function AhspBuilderView({
                           ),
                         )
                       }
-                      className="w-24 rounded-md border border-slate-200 px-2.5 py-1.5 text-right font-mono text-xs tabular-nums focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+                      className="w-24 rounded-md border border-slate-200 px-3 py-2 text-right font-mono text-xs tabular-nums focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
                     />
                   </div>
                   {canDelete && (usageCountMap.get(activeRecipe.id) || 0) === 0 && (
@@ -403,7 +463,7 @@ export function AhspBuilderView({
                         )
                       }
                       aria-label={t.costEngineering.ahsp.deleteAria}
-                      className="mt-4 rounded-md border border-slate-200 p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      className="rounded-md border border-slate-200 p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -413,15 +473,25 @@ export function AhspBuilderView({
 
               {/* Coefficient Breakdown Table */}
               <div className="max-h-[380px] overflow-x-auto overflow-y-auto scroll-thin rounded-md border border-slate-200">
-                <table className="w-full border-collapse text-left text-xs text-slate-700">
+                <table className="w-full min-w-[660px] border-collapse text-left text-xs text-slate-700">
                   <thead className="sticky top-0 z-10 bg-slate-50">
                     <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                      <th className="py-2.5 pl-3 text-left">{t.costEngineering.ahsp.colCodeAndResource}</th>
-                      <th className="py-2.5 text-left">{t.costEngineering.ahsp.colCategory}</th>
-                      <th className="py-2.5 text-right">{t.costEngineering.ahsp.colCoefficient}</th>
-                      <th className="py-2.5 text-right">{t.costEngineering.ahsp.colIkwUnitPrice}</th>
-                      <th className="py-2.5 text-right">{t.costEngineering.ahsp.colSubtotal}</th>
-                      <th className="py-2.5 text-right w-10"></th>
+                      <th className="min-w-[200px] py-2.5 pl-4 pr-3 text-left">
+                        {t.costEngineering.ahsp.colCodeAndResource}
+                      </th>
+                      <th className="min-w-[100px] px-3 py-2.5 text-left">
+                        {t.costEngineering.ahsp.colCategory}
+                      </th>
+                      <th className="min-w-[116px] px-3 py-2.5 text-right">
+                        {t.costEngineering.ahsp.colCoefficient}
+                      </th>
+                      <th className="min-w-[125px] px-3 py-2.5 text-right">
+                        {t.costEngineering.ahsp.colIkwUnitPrice}
+                      </th>
+                      <th className="min-w-[125px] px-3 py-2.5 text-right">
+                        {t.costEngineering.ahsp.colSubtotal}
+                      </th>
+                      <th className="min-w-[44px] py-2.5 pl-2 pr-4 text-right"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -430,9 +500,14 @@ export function AhspBuilderView({
                       if (!up) return null;
                       const unitRate = up.basePrice * regionalIndex;
                       const subtotal = comp.coefficient * unitRate;
+                      const linkedVendor =
+                        (up.vendorId && vendorLookup.byId.get(up.vendorId)) ||
+                        (up.supplier
+                          ? vendorLookup.byName.get(up.supplier.trim().toLowerCase())
+                          : undefined);
                       return (
                         <tr key={comp.unitPriceId} className="hover:bg-slate-50/60">
-                          <td className="py-2.5 pl-3 pr-3 max-w-xs">
+                          <td className="max-w-xs py-2.5 pl-4 pr-3">
                             <div
                               title={up.name}
                               className="line-clamp-2 font-medium leading-relaxed text-slate-900"
@@ -442,11 +517,20 @@ export function AhspBuilderView({
                             <div className="mt-0.5 font-mono text-[11px] text-slate-500">
                               {up.code} · {up.unit}
                             </div>
+                            {(linkedVendor || up.supplier) && (
+                              <div
+                                className="mt-0.5 truncate text-[11px] text-sky-700"
+                                title={linkedVendor ? `${linkedVendor.code} · ${linkedVendor.name}` : up.supplier}
+                              >
+                                {t.costEngineering.ahsp.vendorSourcePrefix}{' '}
+                                {linkedVendor ? `${linkedVendor.code} · ${linkedVendor.name}` : up.supplier}
+                              </div>
+                            )}
                           </td>
-                          <td className="py-2.5 pr-3 text-slate-600 whitespace-nowrap">
+                          <td className="px-3 py-2.5 text-slate-600 whitespace-nowrap">
                             {t.domain.categories[up.category]}
                           </td>
-                          <td className="py-2.5 text-right">
+                          <td className="px-3 py-2.5 text-right">
                             {canEdit ? (
                               <input
                                 type="number"
@@ -467,13 +551,13 @@ export function AhspBuilderView({
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5 pl-3 text-right font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                          <td className="px-3 py-2.5 text-right font-mono text-slate-700 tabular-nums whitespace-nowrap">
                             {formatIDR(unitRate, language)}
                           </td>
-                          <td className="py-2.5 pl-3 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                          <td className="px-3 py-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                             {formatIDR(subtotal, language)}
                           </td>
-                          <td className="py-2.5 pl-2 pr-3 text-right">
+                          <td className="py-2.5 pl-2 pr-4 text-right">
                             {canEdit && (
                               <button
                                 type="button"
@@ -496,16 +580,16 @@ export function AhspBuilderView({
               {canEdit && (
                 <form
                   onSubmit={handleAddComponent}
-                  className="flex flex-wrap items-end gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
+                  className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs"
                 >
-                  <div className="min-w-[240px] flex-1">
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <div className="min-w-0 flex-1 sm:min-w-[240px]">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {t.costEngineering.ahsp.addCompLabel}
                     </label>
                     <select
                       value={addCompId}
                       onChange={(e) => setAddCompId(e.target.value)}
-                      className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
                     >
                       {approvedUnitPrices.map((u) => (
                         <option key={u.id} value={u.id}>
@@ -515,7 +599,7 @@ export function AhspBuilderView({
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {t.costEngineering.ahsp.coefLabel}
                     </label>
                     <input
@@ -524,12 +608,12 @@ export function AhspBuilderView({
                       step="any"
                       value={addCompCoef}
                       onChange={(e) => setAddCompCoef(Number(e.target.value) || 0)}
-                      className="w-24 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-right font-mono text-xs tabular-nums focus:border-blue-600 focus:outline-none"
+                      className="w-24 rounded-md border border-slate-200 bg-white px-3 py-2 text-right font-mono text-xs tabular-nums focus:border-blue-600 focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
-                    className="rounded-md bg-slate-900 px-3.5 py-1.5 font-medium text-white hover:bg-slate-800 whitespace-nowrap"
+                    className="rounded-md bg-slate-900 px-3.5 py-2 font-medium text-white hover:bg-slate-800 whitespace-nowrap"
                   >
                     {t.costEngineering.ahsp.addCompBtn}
                   </button>
@@ -565,8 +649,8 @@ export function AhspBuilderView({
       {/* Modal New AHSP Recipe */}
       {showNewModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
               <h3 className="text-base font-semibold text-slate-900">
                 {t.costEngineering.ahsp.newModalTitle}
               </h3>
@@ -578,7 +662,7 @@ export function AhspBuilderView({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <form onSubmit={handleCreateRecipe} className="space-y-4 p-5 text-xs">
+            <form onSubmit={handleCreateRecipe} className="space-y-4 overflow-y-auto scroll-thin p-5 text-xs">
               {modalError && (
                 <div
                   role="alert"
@@ -588,9 +672,9 @@ export function AhspBuilderView({
                   <span>{modalError}</span>
                 </div>
               )}
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.ahsp.fieldCode}
                   </label>
                   <input
@@ -602,8 +686,8 @@ export function AhspBuilderView({
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono focus:border-blue-600 focus:outline-none"
                   />
                 </div>
-                <div className="col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.ahsp.fieldSector}
                   </label>
                   <select
@@ -620,7 +704,7 @@ export function AhspBuilderView({
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {t.costEngineering.ahsp.fieldName}
                 </label>
                 <input
@@ -632,9 +716,9 @@ export function AhspBuilderView({
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 focus:border-blue-600 focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.ahsp.fieldOutputUnit}
                   </label>
                   <input
@@ -647,7 +731,7 @@ export function AhspBuilderView({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {t.costEngineering.ahsp.fieldOverhead}
                   </label>
                   <input
@@ -660,7 +744,7 @@ export function AhspBuilderView({
                   />
                 </div>
               </div>
-              <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-3">
+              <div className="flex justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}

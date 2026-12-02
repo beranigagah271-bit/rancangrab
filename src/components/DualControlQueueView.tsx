@@ -1,9 +1,14 @@
 import {
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
   Clock,
+  FileText,
   Lock,
-  RefreshCw,
+  Paperclip,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -12,6 +17,7 @@ import {
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext.tsx';
+import { useUiDensity } from '../context/UiDensityContext.tsx';
 import type {
   AuthUser,
   CompanyAccountingState,
@@ -20,20 +26,26 @@ import type {
   DualControlRequest,
   DualControlStatus,
   LoanLedgerSyncState,
+  PipelineDeal,
   RabDatabaseState,
 } from '../types/rab.ts';
 import { CollapsibleSection } from './CollapsibleSection.tsx';
+import { NavigationControlBar } from './NavigationControlBar.tsx';
+import { DualControlDocPreviewModal } from './DualControlDocPreviewModal.tsx';
 
 export interface DualControlAppliedPayload {
   request: DualControlRequest;
   dbState?: RabDatabaseState;
   accountingState?: CompanyAccountingState;
   loanLedgerState?: LoanLedgerSyncState;
+  pipelineDeals?: PipelineDeal[];
 }
 
 interface DualControlQueueViewProps {
   currentUser: AuthUser;
   apiFetch: (input: string, init?: RequestInit) => Promise<Response>;
+  returnView?: 'fin_dashboard' | 'dashboard';
+  onBackToDashboard?: () => void;
   onPendingCountChange?: (pendingCount: number) => void;
   onDualControlApplied?: (payload: DualControlAppliedPayload) => void;
 }
@@ -42,6 +54,7 @@ const MODULE_BADGE_CLASS: Record<DualControlModule, string> = {
   unit_price: 'border-amber-200 bg-amber-50 text-amber-800',
   ahsp: 'border-cyan-200 bg-cyan-50 text-cyan-800',
   rab_project: 'border-blue-200 bg-blue-50 text-blue-800',
+  pipeline_won: 'border-emerald-200 bg-emerald-50 text-emerald-900',
   accounting_capital: 'border-indigo-200 bg-indigo-50 text-indigo-800',
   accounting_income: 'border-emerald-200 bg-emerald-50 text-emerald-800',
   accounting_expense: 'border-rose-200 bg-rose-50 text-rose-800',
@@ -65,10 +78,13 @@ function formatDateTime(iso: string | undefined, intlLocale: string): string {
 export const DualControlQueueView = memo(function DualControlQueueView({
   currentUser,
   apiFetch,
+  returnView = 'fin_dashboard',
+  onBackToDashboard,
   onPendingCountChange,
   onDualControlApplied,
 }: DualControlQueueViewProps) {
   const { t, intlLocale } = useLanguage();
+  const { fieldMode } = useUiDensity();
   const MODULE_LABELS = t.dualControl.modules;
   const ACTION_LABELS = t.dualControl.actions;
   const [requests, setRequests] = useState<DualControlRequest[]>([]);
@@ -81,6 +97,8 @@ export const DualControlQueueView = memo(function DualControlQueueView({
   const [searchQuery, setSearchQuery] = useState('');
   const [notesById, setNotesById] = useState<Record<string, string>>({});
   const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [previewItem, setPreviewItem] = useState<DualControlRequest | null>(null);
+  const [expandedDetailsById, setExpandedDetailsById] = useState<Record<string, boolean>>({});
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -181,10 +199,10 @@ export const DualControlQueueView = memo(function DualControlQueueView({
   const handleReview = async (item: DualControlRequest, decision: 'approve' | 'reject') => {
     setFeedback(null);
     const note = (notesById[item.id] || '').trim();
-    if (decision === 'reject' && note.length < 3) {
+    if (note.length < 3) {
       setFeedback({
         type: 'err',
-        text: t.dualControl.rejectNoteRequired(item.targetLabel),
+        text: t.dualControl.decisionNoteRequired(item.targetLabel, decision),
       });
       return;
     }
@@ -195,7 +213,7 @@ export const DualControlQueueView = memo(function DualControlQueueView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           decision,
-          ...(note ? { note } : {}),
+          note,
         }),
       });
       const body = (await res.json().catch(() => null)) as
@@ -235,6 +253,42 @@ export const DualControlQueueView = memo(function DualControlQueueView({
     <div className="space-y-6">
       {/* Header Section */}
       <section className="rounded-lg border border-slate-200 bg-white p-5">
+        {onBackToDashboard && (
+          <div className="mb-4 flex flex-col gap-2 border-b border-slate-100 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              type="button"
+              onClick={onBackToDashboard}
+              className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-300 hover:bg-blue-50 hover:text-blue-800 whitespace-nowrap"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {returnView === 'dashboard'
+                  ? t.dualControl.backToMainDashboard
+                  : t.dualControl.backToFinanceDashboard}
+              </span>
+            </button>
+
+            <nav
+              aria-label="Breadcrumb"
+              className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500"
+            >
+              <button
+                type="button"
+                onClick={onBackToDashboard}
+                className="font-medium text-slate-600 transition-colors hover:text-blue-700 hover:underline whitespace-nowrap"
+              >
+                {returnView === 'dashboard'
+                  ? t.dualControl.breadcrumbMainDashboard
+                  : t.dualControl.breadcrumbFinanceDashboard}
+              </button>
+              <ChevronRight className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+              <span className="font-semibold text-slate-800 whitespace-nowrap">
+                {t.dualControl.breadcrumbCurrentQueue}
+              </span>
+            </nav>
+          </div>
+        )}
+
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
@@ -247,89 +301,95 @@ export const DualControlQueueView = memo(function DualControlQueueView({
             <p className="mt-1 text-xs leading-relaxed text-slate-600">{t.dualControl.queueSubtitle}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void loadQueue()}
-            disabled={loading}
-            className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap shrink-0 sm:self-auto"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            {t.dualControl.reloadQueue}
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-start sm:self-auto">
+            <NavigationControlBar
+              onBackOverride={onBackToDashboard}
+              onExtraRefresh={loadQueue}
+              externalRefreshing={loading}
+            />
+          </div>
         </div>
 
         {/* 4 KPI Strip */}
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="min-w-0 rounded-lg border border-amber-200 bg-amber-50/70 p-3.5">
+          <div className="min-w-0 rounded-lg border border-amber-300 bg-amber-50/70 p-3.5">
             <div
-              className="truncate text-[11px] font-medium text-amber-900"
+              className="truncate text-xs font-semibold text-amber-950"
               title={t.dualControl.kpiPendingTitle}
             >
               {t.dualControl.kpiPendingTitle}
             </div>
-            <div className="mt-1 font-mono text-2xl font-semibold text-amber-950 tabular-nums">
+            <div className="mt-1 font-mono text-2xl font-bold text-amber-950 tabular-nums">
               {metrics.pendingCount}
             </div>
-            <div
-              className="mt-0.5 truncate text-[11px] text-amber-800"
-              title={t.dualControl.kpiPendingSub}
-            >
-              {t.dualControl.kpiPendingSub}
-            </div>
+            {!fieldMode && (
+              <div
+                className="mt-0.5 truncate text-[11px] text-amber-800"
+                title={t.dualControl.kpiPendingSub}
+              >
+                {t.dualControl.kpiPendingSub}
+              </div>
+            )}
           </div>
 
-          <div className="min-w-0 rounded-lg border border-blue-200 bg-blue-50/70 p-3.5">
+          <div className="min-w-0 rounded-lg border border-blue-300 bg-blue-50/70 p-3.5">
             <div
-              className="truncate text-[11px] font-medium text-blue-900"
+              className="truncate text-xs font-semibold text-blue-950"
               title={t.dualControl.kpiReviewableTitle}
             >
               {t.dualControl.kpiReviewableTitle}
             </div>
-            <div className="mt-1 font-mono text-2xl font-semibold text-blue-950 tabular-nums">
+            <div className="mt-1 font-mono text-2xl font-bold text-blue-950 tabular-nums">
               {metrics.reviewableCount}
             </div>
-            <div
-              className="mt-0.5 truncate text-[11px] text-blue-800"
-              title={t.dualControl.kpiReviewableSub}
-            >
-              {t.dualControl.kpiReviewableSub}
-            </div>
+            {!fieldMode && (
+              <div
+                className="mt-0.5 truncate text-[11px] text-blue-800"
+                title={t.dualControl.kpiReviewableSub}
+              >
+                {t.dualControl.kpiReviewableSub}
+              </div>
+            )}
           </div>
 
-          <div className="min-w-0 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5">
+          <div className="min-w-0 rounded-lg border border-emerald-300 bg-emerald-50/70 p-3.5">
             <div
-              className="truncate text-[11px] font-medium text-emerald-900"
+              className="truncate text-xs font-semibold text-emerald-950"
               title={t.dualControl.kpiApprovedTitle}
             >
               {t.dualControl.kpiApprovedTitle}
             </div>
-            <div className="mt-1 font-mono text-2xl font-semibold text-emerald-950 tabular-nums">
+            <div className="mt-1 font-mono text-2xl font-bold text-emerald-950 tabular-nums">
               {metrics.approvedCount}
             </div>
-            <div
-              className="mt-0.5 truncate text-[11px] text-emerald-800"
-              title={t.dualControl.kpiApprovedSub}
-            >
-              {t.dualControl.kpiApprovedSub}
-            </div>
+            {!fieldMode && (
+              <div
+                className="mt-0.5 truncate text-[11px] text-emerald-800"
+                title={t.dualControl.kpiApprovedSub}
+              >
+                {t.dualControl.kpiApprovedSub}
+              </div>
+            )}
           </div>
 
-          <div className="min-w-0 rounded-lg border border-rose-200 bg-rose-50/60 p-3.5">
+          <div className="min-w-0 rounded-lg border border-rose-300 bg-rose-50/60 p-3.5">
             <div
-              className="truncate text-[11px] font-medium text-rose-900"
+              className="truncate text-xs font-semibold text-rose-950"
               title={t.dualControl.kpiRejectedTitle}
             >
               {t.dualControl.kpiRejectedTitle}
             </div>
-            <div className="mt-1 font-mono text-2xl font-semibold text-rose-950 tabular-nums">
+            <div className="mt-1 font-mono text-2xl font-bold text-rose-950 tabular-nums">
               {metrics.rejectedCount}
             </div>
-            <div
-              className="mt-0.5 truncate text-[11px] text-rose-800"
-              title={t.dualControl.kpiRejectedSub}
-            >
-              {t.dualControl.kpiRejectedSub}
-            </div>
+            {!fieldMode && (
+              <div
+                className="mt-0.5 truncate text-[11px] text-rose-800"
+                title={t.dualControl.kpiRejectedSub}
+              >
+                {t.dualControl.kpiRejectedSub}
+              </div>
+            )}
           </div>
         </div>
       </section>
@@ -359,6 +419,7 @@ export const DualControlQueueView = memo(function DualControlQueueView({
         summaryText={t.dualControl.filteredQueueSummary(filteredRequests.length)}
         defaultOpen={true}
         collapseInCompact={true}
+        collapseInField={true}
         bodyClassName="p-4"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -458,16 +519,24 @@ export const DualControlQueueView = memo(function DualControlQueueView({
             const isPending = item.status === 'pending_approval';
             const isApproved = item.status === 'approved';
             const isReviewing = reviewingId === item.id;
+            const showFullDetails = !fieldMode || Boolean(expandedDetailsById[item.id]);
+            const primaryChange = item.changesSummary[0];
 
             return (
               <article
                 key={item.id}
-                className={`rounded-lg border bg-white p-5 ${
+                className={`rounded-xl border bg-white ${fieldMode ? 'p-4 sm:p-5' : 'p-5'} ${
                   isPending
-                    ? 'border-amber-200'
+                    ? fieldMode
+                      ? 'border-amber-400'
+                      : 'border-amber-200'
                     : isApproved
-                      ? 'border-emerald-200'
-                      : 'border-rose-200'
+                      ? fieldMode
+                        ? 'border-emerald-400'
+                        : 'border-emerald-200'
+                      : fieldMode
+                        ? 'border-rose-400'
+                        : 'border-rose-200'
                 }`}
               >
                 {/* Top Metadata Row */}
@@ -503,149 +572,237 @@ export const DualControlQueueView = memo(function DualControlQueueView({
                         {MODULE_LABELS[item.module]}
                       </span>
 
-                      <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700">
-                        {ACTION_LABELS[item.actionType]}
-                      </span>
-
-                      <span className="font-mono text-slate-400">{item.id}</span>
+                      {!fieldMode && (
+                        <>
+                          <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-medium text-slate-700">
+                            {ACTION_LABELS[item.actionType]}
+                          </span>
+                          <span className="font-mono text-slate-400">{item.id}</span>
+                        </>
+                      )}
                     </div>
 
                     <h2
-                      className="line-clamp-2 text-sm font-semibold leading-relaxed text-slate-900"
+                      className={`line-clamp-2 font-semibold leading-relaxed text-slate-950 ${
+                        fieldMode ? 'text-base font-bold' : 'text-sm'
+                      }`}
                       title={item.targetLabel}
                     >
                       {item.targetLabel}
                     </h2>
-                  </div>
 
-                  <div className="text-left text-[11px] text-slate-500 sm:text-right shrink-0">
-                    <div>{t.common.maker}</div>
-                    <div className="font-mono font-medium text-slate-700 tabular-nums">
-                      {formatDateTime(item.createdAt, intlLocale)}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Maker & Checker Identity Strip */}
-                <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
-                  <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      {t.common.maker}
-                    </div>
-                    <div
-                      className="mt-1 truncate font-medium text-slate-900"
-                      title={`${item.makerFullName} @${item.makerUsername}`}
-                    >
-                      {item.makerFullName}{' '}
-                      <span className="font-mono text-slate-600">@{item.makerUsername}</span>
-                    </div>
-                    <div className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
-                      {t.domain.userRoles[item.makerRole] || item.makerRole} ·{' '}
-                      {formatDateTime(item.createdAt, intlLocale)}
-                    </div>
-                  </div>
-
-                  <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                      {t.common.checker}
-                    </div>
-                    {item.checkerUsername ? (
-                      <>
-                        <div
-                          className="mt-1 truncate font-medium text-slate-900"
-                          title={`${item.checkerFullName || ''} @${item.checkerUsername}`}
-                        >
-                          {item.checkerFullName}{' '}
-                          <span className="font-mono text-slate-600">@{item.checkerUsername}</span>
-                        </div>
-                        <div className="mt-0.5 break-words text-[11px] leading-relaxed text-slate-500">
-                          {(item.checkerRole && t.domain.userRoles[item.checkerRole]) || item.checkerRole} ·{' '}
-                          {formatDateTime(item.reviewedAt, intlLocale)}
-                          {item.reviewNote ? ` — "${item.reviewNote}"` : ''}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="mt-1 text-slate-500">{t.common.pendingApproval}</div>
+                    {fieldMode && (
+                      <div className="text-xs font-medium text-slate-700">
+                        {item.makerFullName}{' '}
+                        <span className="font-mono text-slate-600">@{item.makerUsername}</span> ·{' '}
+                        <span className="font-mono tabular-nums">
+                          {formatDateTime(item.createdAt, intlLocale)}
+                        </span>
+                      </div>
                     )}
                   </div>
+
+                  <div className="flex flex-col items-start gap-2 text-[11px] text-slate-500 sm:items-end sm:text-right shrink-0">
+                    {!fieldMode && (
+                      <div>
+                        <div>{t.common.maker}</div>
+                        <div className="font-mono font-medium text-slate-700 tabular-nums">
+                          {formatDateTime(item.createdAt, intlLocale)}
+                        </div>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPreviewItem(item)}
+                      aria-label={t.dualControl.previewDocAria(item.targetLabel)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border font-semibold transition-colors whitespace-nowrap ${
+                        fieldMode ? 'min-h-[44px] px-3.5 py-2 text-xs' : 'px-2.5 py-1.5 text-xs font-medium'
+                      } ${
+                        (item.supportingDocuments?.length || 0) > 0
+                          ? 'border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100'
+                          : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                      }`}
+                    >
+                      {(item.supportingDocuments?.length || 0) > 0 ? (
+                        <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <FileText className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                      {(item.supportingDocuments?.length || 0) > 0
+                        ? t.dualControl.previewDocCountBtn(item.supportingDocuments!.length)
+                        : t.dualControl.previewDocBtn}
+                    </button>
+                  </div>
                 </div>
 
-                {/* Diff Summary Table */}
-                {item.changesSummary.length > 0 && (
-                  <div className="mt-3.5 overflow-x-auto rounded-md border border-slate-200">
-                    <table className="w-full border-collapse text-left text-xs text-slate-700">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                          <th className="px-3 py-2">{t.dualControl.fieldLabel}</th>
-                          <th className="px-3 py-2">{t.dualControl.beforeLabel}</th>
-                          <th className="px-3 py-2">{t.dualControl.afterLabel}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {item.changesSummary.map((ch, cIdx) => (
-                          <tr key={`${item.id}-ch-${cIdx}`}>
-                            <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">
-                              {ch.field}
-                            </td>
-                            <td
-                              className="max-w-[260px] break-words px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-500"
-                              title={ch.before || ''}
-                            >
-                              {ch.before || '—'}
-                            </td>
-                            <td
-                              className="max-w-[260px] break-words px-3 py-2 font-mono text-[11px] font-medium leading-relaxed text-slate-900"
-                              title={ch.after || ''}
-                            >
-                              {ch.after || '—'}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                {fieldMode && primaryChange && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-slate-600">{primaryChange.field}</div>
+                      <div className="mt-0.5 break-words font-mono text-sm font-bold text-slate-950">
+                        {primaryChange.after || primaryChange.before || '—'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedDetailsById((prev) => ({
+                          ...prev,
+                          [item.id]: !prev[item.id],
+                        }))
+                      }
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap"
+                    >
+                      {showFullDetails ? (
+                        <>
+                          <ChevronUp className="h-4 w-4" />
+                          {t.common.fieldModeHideDetails}
+                        </>
+                      ) : (
+                        <>
+                          <ChevronDown className="h-4 w-4" />
+                          {t.common.fieldModeShowDetails}
+                        </>
+                      )}
+                    </button>
                   </div>
+                )}
+
+                {showFullDetails && (
+                  <>
+                    {/* Maker & Checker Identity Strip */}
+                    <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
+                      <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          {t.common.maker}
+                        </div>
+                        <div
+                          className="mt-1 truncate font-medium text-slate-900"
+                          title={`${item.makerFullName} @${item.makerUsername}`}
+                        >
+                          {item.makerFullName}{' '}
+                          <span className="font-mono text-slate-600">@{item.makerUsername}</span>
+                        </div>
+                        <div className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                          {t.domain.userRoles[item.makerRole] || item.makerRole} ·{' '}
+                          {formatDateTime(item.createdAt, intlLocale)}
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 rounded-md border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          {t.common.checker}
+                        </div>
+                        {item.checkerUsername ? (
+                          <>
+                            <div
+                              className="mt-1 truncate font-medium text-slate-900"
+                              title={`${item.checkerFullName || ''} @${item.checkerUsername}`}
+                            >
+                              {item.checkerFullName}{' '}
+                              <span className="font-mono text-slate-600">@{item.checkerUsername}</span>
+                            </div>
+                            <div className="mt-0.5 break-words text-[11px] leading-relaxed text-slate-500">
+                              {(item.checkerRole && t.domain.userRoles[item.checkerRole]) || item.checkerRole} ·{' '}
+                              {formatDateTime(item.reviewedAt, intlLocale)}
+                              {item.reviewNote ? ` — "${item.reviewNote}"` : ''}
+                            </div>
+                          </>
+                        ) : (
+                          <div className="mt-1 text-slate-500">{t.common.pendingApproval}</div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Diff Summary Table */}
+                    {item.changesSummary.length > 0 && (
+                      <div className="mt-3.5 overflow-x-auto scroll-thin rounded-md border border-slate-200">
+                        <table className="w-full min-w-[540px] border-collapse text-left text-xs text-slate-700">
+                          <thead>
+                            <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+                              <th className="min-w-[130px] px-3 py-2">{t.dualControl.fieldLabel}</th>
+                              <th className="min-w-[190px] px-3 py-2">{t.dualControl.beforeLabel}</th>
+                              <th className="min-w-[190px] px-3 py-2">{t.dualControl.afterLabel}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {item.changesSummary.map((ch, cIdx) => (
+                              <tr key={`${item.id}-ch-${cIdx}`}>
+                                <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">
+                                  {ch.field}
+                                </td>
+                                <td
+                                  className="max-w-[260px] break-words px-3 py-2 font-mono text-[11px] leading-relaxed text-slate-500"
+                                  title={ch.before || ''}
+                                >
+                                  {ch.before || '—'}
+                                </td>
+                                <td
+                                  className="max-w-[260px] break-words px-3 py-2 font-mono text-[11px] font-medium leading-relaxed text-slate-900"
+                                  title={ch.after || ''}
+                                >
+                                  {ch.after || '—'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </>
                 )}
 
                 {/* Decision Bar for Pending Requests */}
                 {isPending && (
                   <div className="mt-4 border-t border-slate-100 pt-3.5">
                     {!eligibility.allowed ? (
-                      <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                      <div className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-950">
                         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" />
                         <span>{eligibility.reason}</span>
                       </div>
                     ) : (
-                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                        <input
-                          type="text"
-                          value={notesById[item.id] || ''}
-                          onChange={(e) =>
-                            setNotesById((prev) => ({ ...prev, [item.id]: e.target.value }))
-                          }
-                          placeholder={t.dualControl.reviewNotePlaceholder}
-                          disabled={isReviewing}
-                          className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none"
-                        />
+                      <div className="space-y-2">
+                        <div className="text-xs font-semibold text-slate-700">
+                          {t.dualControl.reviewNoteRequiredLabel}
+                        </div>
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                          <input
+                            type="text"
+                            value={notesById[item.id] || ''}
+                            onChange={(e) =>
+                              setNotesById((prev) => ({ ...prev, [item.id]: e.target.value }))
+                            }
+                            placeholder={t.dualControl.reviewNotePlaceholder}
+                            disabled={isReviewing}
+                            className={`flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3.5 text-slate-950 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none ${
+                              fieldMode ? 'min-h-[48px] py-2.5 text-sm' : 'py-2 text-xs'
+                            }`}
+                          />
 
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            disabled={isReviewing}
-                            onClick={() => void handleReview(item, 'reject')}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 disabled:opacity-60 whitespace-nowrap"
-                          >
-                            <AlertTriangle className="h-3.5 w-3.5" />
-                            {t.common.rejectWithNote}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isReviewing}
-                            onClick={() => void handleReview(item, 'approve')}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-800 disabled:opacity-60 whitespace-nowrap"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            {isReviewing ? t.common.saving : t.common.approveAndApply}
-                          </button>
+                          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center shrink-0">
+                            <button
+                              type="button"
+                              disabled={isReviewing}
+                              onClick={() => void handleReview(item, 'reject')}
+                              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 font-semibold text-rose-800 transition-colors hover:bg-rose-100 disabled:opacity-60 whitespace-nowrap ${
+                                fieldMode ? 'min-h-[48px] px-4 py-2.5 text-sm' : 'px-3.5 py-2 text-xs font-medium'
+                              }`}
+                            >
+                              <AlertTriangle className="h-4 w-4" />
+                              {t.common.rejectWithNote}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isReviewing}
+                              onClick={() => void handleReview(item, 'approve')}
+                              className={`inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-700 font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-60 whitespace-nowrap ${
+                                fieldMode ? 'min-h-[48px] px-4 py-2.5 text-sm' : 'px-4 py-2 text-xs font-medium'
+                              }`}
+                            >
+                              <CheckCircle2 className="h-4 w-4" />
+                              {isReviewing ? t.common.saving : t.common.approveAndApply}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     )}
@@ -657,6 +814,14 @@ export const DualControlQueueView = memo(function DualControlQueueView({
         </div>
       )}
       </CollapsibleSection>
+
+      {previewItem && (
+        <DualControlDocPreviewModal
+          request={previewItem}
+          apiFetch={apiFetch}
+          onClose={() => setPreviewItem(null)}
+        />
+      )}
     </div>
   );
 });

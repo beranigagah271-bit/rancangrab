@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import crypto from 'crypto';
 import express from 'express';
 import fs from 'fs';
@@ -13,7 +14,9 @@ import { AccountingStore } from './server/accounting.ts';
 import { AuthStore } from './server/auth.ts';
 import { DualControlError, DualControlStore } from './server/dualControl.ts';
 import { buildSampleExcelBuffer, parseDocumentToRab } from './server/importParser.ts';
+import { HrStore } from './server/hr.ts';
 import { LoanLedgerConnector } from './server/loanLedger.ts';
+import { PipelineStore } from './server/pipeline.ts';
 import {
   buildConsolidatedProjects,
   buildMigrationReconciliationReport,
@@ -23,15 +26,31 @@ import {
 } from './server/migration.ts';
 import { createSeedDatabase } from './server/seedData.ts';
 import { getAttachmentsDir, getDataFilePath, safeAtomicWrite } from './server/storage.ts';
-import { isApprovedRecord, syncProjectSCurveWithWbs } from './src/utils/calculations.ts';
+import {
+  enableSupabaseAutoPersist,
+  getSupabaseSyncStatus,
+  hydrateStoresFromSupabase,
+  pullStoresFromSupabase,
+  pushAllStoresToSupabase,
+} from './server/supabaseSync.ts';
+import {
+  applyTargetProgressToProjectWbs,
+  computeProjectSummary,
+  isApprovedRecord,
+  syncProjectSCurveWithWbs,
+} from './src/utils/calculations.ts';
+import { buildRabRevisionSnapshot } from './src/utils/rabVersioning.ts';
 import {
   sanitizeText,
   validateAhspInput,
   validateCompanyExpenseInput,
   validateCompanyIncomeInput,
   validateCompanyNameInput,
+  validateHrEmployeeInput,
+  validateHrPayrollRunInput,
   validateInitialCapitalInput,
   validateLoanFacilityInput,
+  validatePipelineDealInput,
   validateProjectInput,
   validateRestoredAccountingState,
   validateRestoredDatabaseState,
@@ -40,36 +59,49 @@ import {
 } from './src/utils/validation.ts';
 import type {
   AccountingPeriodType,
+  ActivityNotificationItem,
+  ActivityOutcome,
   AhspRecipe,
   AuditChangeDetail,
+  AuditLogEntry,
   AuthUser,
   BackupRestoreResult,
   CapitalSourceType,
   CompanyExpenseEntry,
   CompanyIncomeEntry,
+  DailyFieldLogEntry,
   DocumentCategory,
   DocumentSecurityStatus,
   DualControlModule,
   DualControlRequest,
+  DualControlSupportingDocument,
   EcosystemBackupPayload,
   ExpenseCategory,
   ExpensePaymentMethod,
   ExpenseProofFile,
+  GeneralJournalLine,
+  HrEmployee,
+  HrPayrollRun,
   IncomePaymentStatus,
   InitialCapitalEntry,
   LoanLedgerFacility,
   MigrationDatasetType,
   MigrationImportMode,
+  PipelineAttachment,
+  PipelineDeal,
+  PipelineStage,
   ProjectDocument,
   ProjectStatus,
   RabDatabaseState,
   RabProject,
+  RabRevisionSource,
   ResourceCategory,
   UnitPriceItem,
   UserRole,
 } from './src/types/rab.ts';
 
 const DUAL_CONTROL_MODULE_LABELS: Record<DualControlModule, string> = {
+  pipeline_won: 'Pipeline Bisnis · Konversi Won (SPK)',
   unit_price: 'Database Harga Satuan',
   ahsp: 'Analisa Harga Satuan (AHSP)',
   rab_project: 'Proyek & Nominal RAB',
@@ -117,6 +149,7 @@ function diffExpenseChanges(prev: CompanyExpenseEntry, next: CompanyExpenseEntry
   if (prev.budgetAmount !== next.budgetAmount) changes.push({ field: 'Pagu Anggaran', before: fmtRp(prev.budgetAmount), after: fmtRp(next.budgetAmount) });
   if (prev.realizedAmount !== next.realizedAmount) changes.push({ field: 'Realisasi Pengeluaran', before: fmtRp(prev.realizedAmount), after: fmtRp(next.realizedAmount) });
   if (prev.paymentMethod !== next.paymentMethod) changes.push({ field: 'Metode Bayar', before: prev.paymentMethod, after: next.paymentMethod });
+  if ((prev.vendorName || '') !== (next.vendorName || '')) changes.push({ field: 'Vendor / Rekanan', before: prev.vendorName || '-', after: next.vendorName || '-' });
   if (prev.description !== next.description) changes.push({ field: 'Keterangan', before: prev.description, after: next.description });
   if (changes.length === 0) changes.push({ field: 'Pembaruan Pengeluaran', after: `${next.receiptNo} (${fmtRp(next.realizedAmount)})` });
   return changes;
@@ -214,15 +247,30 @@ function saveDb(state: RabDatabaseState): void {
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '18mb' }));
+  app.get('/favicon.ico', (_req, res) => {
+    res.status(204).end();
+  });
 
-  // Load initial database, auth store, dual control queue, and audit store into memory backed by atomic disk writes
+  // Hydrate persistent stores (users, sessions, RAB/projects, accounting, loans, dual-control, audit logs) from Supabase if configured
+  await hydrateStoresFromSupabase();
+
+  // Load initial database, auth store, dual control queue, and audit store into memory backed by atomic disk writes + Supabase sync
   let dbState = ensureDb();
   const authStore = new AuthStore();
   const auditStore = new AuditStore();
   const dualControlStore = new DualControlStore();
   const loanLedger = new LoanLedgerConnector();
   const accountingStore = new AccountingStore();
+  const pipelineStore = new PipelineStore();
+  const hrStore = new HrStore();
   loanLedger.recalculateWithAccounting(accountingStore.getState());
+
+  // Enable write-through persistence to Supabase and push any unseeded local snapshots
+  enableSupabaseAutoPersist();
+  if (accountingStore.consumeMigratedOnLoad()) {
+    accountingStore.touchSave();
+  }
+  await pushAllStoresToSupabase({ onlyMissing: true });
 
   function nextDualControlId(): string {
     return `dcr-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
@@ -338,15 +386,29 @@ async function startServer() {
 
   app.post('/api/auth/logout', (req, res) => {
     const token = extractBearerToken(req);
-    const user = authStore.getUserByToken(token);
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as {
+      reason?: string;
+    };
+    const isIdleTimeout = body.reason === 'idle_timeout';
+    const user = authStore.getUserForLogout(token);
     if (user) {
       auditStore.record({
         user,
         req,
         category: 'auth',
-        action: 'Keluar dari sistem',
+        action: isIdleTimeout
+          ? 'Logout otomatis (Idle Timeout 15 menit)'
+          : 'Keluar dari sistem',
         targetName: `Sesi @${user.username}`,
-        changes: [{ field: 'Status Sesi', before: 'Aktif', after: 'Logout' }],
+        changes: [
+          {
+            field: 'Status Sesi',
+            before: 'Aktif',
+            after: isIdleTimeout
+              ? 'Berakhir Otomatis (Tidak Aktif 15 Menit)'
+              : 'Logout',
+          },
+        ],
       });
     }
     authStore.revokeToken(token);
@@ -407,10 +469,10 @@ async function startServer() {
         fullName?: string;
         role?: UserRole;
       };
-      const allowedTargetRoles: UserRole[] = ['Estimator', 'Project Manager'];
+      const allowedTargetRoles: UserRole[] = ['HR', 'Estimator', 'Project Manager'];
       if (!role || !allowedTargetRoles.includes(role)) {
         res.status(400).json({
-          error: 'Role target akun baru hanya diperbolehkan Estimator atau Project Manager.',
+          error: 'Role target akun baru hanya diperbolehkan HR, Estimator, atau Project Manager.',
         });
         return;
       }
@@ -498,7 +560,12 @@ async function startServer() {
             id: pendingDc.id,
             reviewer: user,
             decision,
-            note: cleanNote || (decision === 'reject' ? 'Ditolak pada modul Persetujuan Akun Estimator' : undefined),
+            note:
+              cleanNote && cleanNote.trim().length >= 3
+                ? cleanNote.trim()
+                : decision === 'approve'
+                  ? 'Disetujui pada modul Persetujuan Akun Estimator'
+                  : 'Ditolak pada modul Persetujuan Akun Estimator',
           });
         }
         auditStore.record({
@@ -582,8 +649,256 @@ async function startServer() {
   app.use('/api/backup', requireAuth);
   app.use('/api/migration', requireAuth);
   app.use('/api/dual-control', requireAuth);
+  app.use('/api/notifications', requireAuth);
+  app.use('/api/pipeline', requireAuth);
+  app.use('/api/hr', requireAuth);
+
+  // REAL-TIME ACTIVITY NOTIFICATION FEED & SSE STREAM
+  const toActivityNotification = (entry: AuditLogEntry): ActivityNotificationItem => {
+    const actionLower = entry.action.toLowerCase();
+    let outcome: ActivityOutcome = 'info';
+    if (
+      actionLower.includes('approve') ||
+      actionLower.includes('menyetujui') ||
+      actionLower.includes('verifikasi') ||
+      actionLower.includes('disetujui')
+    ) {
+      outcome = 'approved';
+    } else if (actionLower.includes('reject') || actionLower.includes('menolak') || actionLower.includes('ditolak')) {
+      outcome = 'rejected';
+    } else if (actionLower.includes('revisi') || actionLower.includes('addendum')) {
+      outcome = 'revision';
+    } else if (actionLower.includes('pending approval') || actionLower.includes('mengajukan')) {
+      outcome = 'submitted';
+    }
+
+    const noteChange = entry.changes.find(
+      (c) =>
+        /catatan|alasan|note|keterangan/i.test(c.field) && (c.after || c.before),
+    );
+    const firstSummary = entry.changes[0]
+      ? `${entry.changes[0].field}${entry.changes[0].after ? `: ${entry.changes[0].after}` : ''}`
+      : undefined;
+
+    return {
+      id: entry.id,
+      timestamp: entry.timestamp,
+      category: entry.category,
+      action: entry.action,
+      targetName: entry.targetName,
+      actorUsername: entry.username,
+      actorFullName: entry.fullName,
+      actorRole: entry.role,
+      ...(entry.makerUsername ? { makerUsername: entry.makerUsername } : {}),
+      ...(entry.makerFullName ? { makerFullName: entry.makerFullName } : {}),
+      ...(entry.checkerUsername ? { checkerUsername: entry.checkerUsername } : {}),
+      ...(entry.checkerFullName ? { checkerFullName: entry.checkerFullName } : {}),
+      ...(entry.dualControlRequestId ? { dualControlRequestId: entry.dualControlRequestId } : {}),
+      outcome,
+      ...(noteChange?.after ? { note: noteChange.after } : {}),
+      ...(firstSummary ? { summaryDetail: firstSummary } : {}),
+    };
+  };
+
+  const canUserViewActivity = (user: AuthUser, entry: AuditLogEntry): boolean => {
+    if (user.role === 'Administrator') {
+      return true;
+    }
+    if (user.role === 'HR') {
+      return entry.category === 'hr';
+    }
+    if (user.role === 'Estimator') {
+      if (entry.category === 'hr' && /Payroll|Gaji|COA/i.test(entry.action)) {
+        return false;
+      }
+      return true;
+    }
+    if (user.role === 'Project Manager') {
+      if (entry.category === 'project_rab') return true;
+      if (entry.category === 'pipeline' && /Won|Kontrak|SPK/i.test(entry.action)) return true;
+      if (entry.category === 'dual_control' && /Proyek|RAB|Won|SPK/i.test(entry.action)) return true;
+      return false;
+    }
+    return false;
+  };
+
+  const activitySseClients = new Set<{ user: AuthUser; res: express.Response }>();
+  auditStore.onRecord((entry) => {
+    if (activitySseClients.size === 0) return;
+    const payload = JSON.stringify(toActivityNotification(entry));
+    for (const client of activitySseClients) {
+      if (!canUserViewActivity(client.user, entry)) continue;
+      try {
+        client.res.write(`event: activity\ndata: ${payload}\n\n`);
+      } catch {
+        // Ignore broken pipe; close handler cleans up
+      }
+    }
+  });
+
+  const appendProjectRevisionSnapshot = (
+    project: RabProject,
+    params: {
+      user: AuthUser;
+      reason: string;
+      source: RabRevisionSource;
+      dualControlRequestId?: string;
+    },
+  ): { updated: RabProject; snapshot: NonNullable<RabProject['revisions']>[number] } => {
+    const existingRevisions = Array.isArray(project.revisions) ? project.revisions : [];
+    const nextNumber =
+      existingRevisions.reduce((max, r) => Math.max(max, r.revisionNumber), 0) + 1;
+    const snapshot = buildRabRevisionSnapshot({
+      project,
+      unitPrices: dbState.unitPrices,
+      ahspRecipes: dbState.ahspRecipes,
+      revisionNumber: nextNumber,
+      user: params.user,
+      reason: params.reason,
+      source: params.source,
+      dualControlRequestId: params.dualControlRequestId,
+    });
+    return {
+      updated: {
+        ...project,
+        revisions: [...existingRevisions, snapshot],
+      },
+      snapshot,
+    };
+  };
 
   // GLOBAL DUAL CONTROL QUEUE (MAKER-CHECKER APPROVAL WORKFLOW)
+  const enrichDualControlRequest = (reqItem: DualControlRequest): DualControlRequest => {
+    const docs: DualControlSupportingDocument[] = [];
+    const seenIds = new Set<string>();
+
+    const appendProjectDocs = (projectId: string | undefined, projectDocs: ProjectDocument[] | undefined) => {
+      if (!projectId || !Array.isArray(projectDocs)) return;
+      for (const d of projectDocs) {
+        if (!d?.id || seenIds.has(d.id)) continue;
+        seenIds.add(d.id);
+        docs.push({
+          id: d.id,
+          title: d.title || d.fileName,
+          fileName: d.fileName,
+          mimeType: d.mimeType || 'application/octet-stream',
+          sizeBytes: d.sizeBytes,
+          category: d.category,
+          uploadedAt: d.uploadedAt,
+          uploadedBy: d.uploadedByName || d.uploadedByUsername,
+          notes: d.notes,
+          previewUrl: `/api/projects/${encodeURIComponent(projectId)}/documents/${encodeURIComponent(d.id)}/download?inline=1`,
+        });
+      }
+    };
+
+    if (reqItem.module === 'rab_project') {
+      const afterProj = reqItem.afterPayload as Partial<RabProject> | undefined;
+      const beforeProj = reqItem.beforeSnapshot as Partial<RabProject> | undefined;
+      const projectId = reqItem.targetId || afterProj?.id || beforeProj?.id;
+      const liveProj = projectId ? dbState.projects.find((p) => p.id === projectId) : undefined;
+      appendProjectDocs(projectId, liveProj?.documents);
+      appendProjectDocs(projectId, afterProj?.documents);
+      appendProjectDocs(projectId, beforeProj?.documents);
+    } else if (reqItem.module === 'accounting_expense') {
+      const afterExp = reqItem.afterPayload as Partial<CompanyExpenseEntry> | undefined;
+      const beforeExp = reqItem.beforeSnapshot as Partial<CompanyExpenseEntry> | undefined;
+      const liveExp = reqItem.targetId
+        ? accountingStore.getState().expenses.find((e) => e.id === reqItem.targetId)
+        : undefined;
+      for (const candidate of [afterExp, liveExp, beforeExp]) {
+        const pf = candidate?.proofFile;
+        if (!pf?.storedFileName) continue;
+        const docKey = `proof-${pf.storedFileName}`;
+        if (seenIds.has(docKey)) continue;
+        seenIds.add(docKey);
+        docs.push({
+          id: docKey,
+          title: candidate?.proofNote || pf.fileName,
+          fileName: pf.fileName,
+          mimeType: pf.mimeType || 'application/octet-stream',
+          sizeBytes: pf.sizeBytes,
+          category: 'bukti_pengeluaran',
+          uploadedAt: pf.uploadedAt,
+          uploadedBy: reqItem.makerFullName || reqItem.makerUsername,
+          notes: candidate?.proofNote,
+          previewUrl: `/api/accounting/proofs/${encodeURIComponent(pf.storedFileName)}?inline=1`,
+        });
+      }
+      const linkedProjectId = afterExp?.projectId || liveExp?.projectId || beforeExp?.projectId;
+      if (linkedProjectId) {
+        const linkedProj = dbState.projects.find((p) => p.id === linkedProjectId);
+        appendProjectDocs(linkedProjectId, linkedProj?.documents);
+      }
+    } else if (reqItem.module === 'accounting_income') {
+      const afterInc = reqItem.afterPayload as Partial<CompanyIncomeEntry> | undefined;
+      const beforeInc = reqItem.beforeSnapshot as Partial<CompanyIncomeEntry> | undefined;
+      const linkedProjectId = afterInc?.projectId || beforeInc?.projectId;
+      if (linkedProjectId) {
+        const linkedProj = dbState.projects.find((p) => p.id === linkedProjectId);
+        appendProjectDocs(linkedProjectId, linkedProj?.documents);
+      }
+    } else if (reqItem.module === 'pipeline_won') {
+      const payload = reqItem.afterPayload as
+        | {
+            dealId?: string;
+            spkAttachment?: PipelineAttachment;
+            linkedRabProjectId?: string;
+          }
+        | undefined;
+      const dealId = payload?.dealId || reqItem.targetId;
+      const liveDeal = dealId ? pipelineStore.getById(dealId) : undefined;
+      const spk = payload?.spkAttachment || liveDeal?.spkAttachment;
+      if (dealId && spk?.storedFileName) {
+        const docKey = `pip-spk-${spk.id}`;
+        if (!seenIds.has(docKey)) {
+          seenIds.add(docKey);
+          docs.push({
+            id: docKey,
+            title: `SPK / Kontrak — ${spk.fileName}`,
+            fileName: spk.fileName,
+            mimeType: spk.mimeType || 'application/octet-stream',
+            sizeBytes: spk.sizeBytes,
+            category: 'kontrak_spk',
+            uploadedAt: spk.uploadedAt,
+            uploadedBy: spk.uploadedByName || reqItem.makerFullName || reqItem.makerUsername,
+            notes: spk.notes,
+            previewUrl: `/api/pipeline/${encodeURIComponent(dealId)}/attachments/${encodeURIComponent(spk.storedFileName)}?inline=1`,
+          });
+        }
+      }
+      if (dealId && liveDeal?.torAttachments?.length) {
+        for (const tor of liveDeal.torAttachments) {
+          const torKey = `pip-tor-${tor.id}`;
+          if (seenIds.has(torKey)) continue;
+          seenIds.add(torKey);
+          docs.push({
+            id: torKey,
+            title: `TOR / Tender — ${tor.fileName}`,
+            fileName: tor.fileName,
+            mimeType: tor.mimeType || 'application/octet-stream',
+            sizeBytes: tor.sizeBytes,
+            category: 'dokumen_pendukung',
+            uploadedAt: tor.uploadedAt,
+            uploadedBy: tor.uploadedByName,
+            notes: tor.notes,
+            previewUrl: `/api/pipeline/${encodeURIComponent(dealId)}/attachments/${encodeURIComponent(tor.storedFileName)}?inline=1`,
+          });
+        }
+      }
+      const linkedProjId = payload?.linkedRabProjectId || liveDeal?.linkedRabProjectId;
+      if (linkedProjId) {
+        const linkedProj = dbState.projects.find((p) => p.id === linkedProjId);
+        appendProjectDocs(linkedProjId, linkedProj?.documents);
+      }
+    }
+
+    return {
+      ...reqItem,
+      supportingDocuments: docs,
+    };
+  };
+
   app.get(
     '/api/dual-control/requests',
     requireRole(
@@ -591,7 +906,8 @@ async function startServer() {
       'Hanya Estimator atau Administrator yang dapat mengakses antrean persetujuan Dual Control.',
     ),
     (_req, res) => {
-      const requests = dualControlStore.list();
+      const rawRequests = dualControlStore.list();
+      const requests = rawRequests.map(enrichDualControlRequest);
       const pendingCount = requests.filter((r) => r.status === 'pending_approval').length;
       res.json({ requests, pendingCount });
     },
@@ -739,25 +1055,41 @@ async function startServer() {
           case 'rab_project': {
             if (decision === 'approve') {
               if (pendingReq.actionType === 'create') {
-                dbState.projects = dbState.projects.map((p) =>
-                  p.id === pendingReq.targetId
-                    ? syncProjectSCurveWithWbs({ ...p, approvalStatus: 'approved', updatedAt: today }, dbState.unitPrices, dbState.ahspRecipes)
-                    : p,
-                );
+                dbState.projects = dbState.projects.map((p) => {
+                  if (p.id !== pendingReq.targetId) return p;
+                  const synced = syncProjectSCurveWithWbs(
+                    { ...p, approvalStatus: 'approved', updatedAt: today },
+                    dbState.unitPrices,
+                    dbState.ahspRecipes,
+                  );
+                  return appendProjectRevisionSnapshot(synced, {
+                    user: checker,
+                    reason: cleanNote || 'Baseline RAB disetujui via Dual Control',
+                    source: 'baseline',
+                    dualControlRequestId: pendingReq.id,
+                  }).updated;
+                });
               } else if (pendingReq.actionType === 'update') {
                 const candidate = pendingReq.afterPayload as RabProject;
                 const current = dbState.projects.find((p) => p.id === pendingReq.targetId);
-                const merged = syncProjectSCurveWithWbs(
+                const synced = syncProjectSCurveWithWbs(
                   {
                     ...candidate,
                     documents: current?.documents ?? candidate.documents,
                     estimatorApproval: current?.estimatorApproval ?? candidate.estimatorApproval,
+                    revisions: current?.revisions ?? candidate.revisions,
                     approvalStatus: 'approved',
                     updatedAt: today,
                   },
                   dbState.unitPrices,
                   dbState.ahspRecipes,
                 );
+                const merged = appendProjectRevisionSnapshot(synced, {
+                  user: checker,
+                  reason: cleanNote || 'Addendum / Revisi RAB disetujui via Dual Control',
+                  source: 'dual_control_approval',
+                  dualControlRequestId: pendingReq.id,
+                }).updated;
                 dbState.projects = current
                   ? dbState.projects.map((p) => (p.id === pendingReq.targetId ? merged : p))
                   : [merged, ...dbState.projects];
@@ -892,6 +1224,266 @@ async function startServer() {
             }
             break;
           }
+
+          case 'pipeline_won': {
+            const wonPayload = pendingReq.afterPayload as {
+              dealId: string;
+              spkAttachment: PipelineAttachment;
+              contractStartDate?: string;
+              contractEndDate?: string;
+              conversionNote?: string;
+            };
+            const deal = pipelineStore.getById(wonPayload.dealId);
+            if (!deal) {
+              res.status(404).json({ error: 'Prospek pipeline yang akan dikonversi tidak ditemukan.' });
+              return;
+            }
+
+            if (decision === 'approve') {
+              const spk = wonPayload.spkAttachment;
+              const linkedIdx = deal.linkedRabProjectId
+                ? dbState.projects.findIndex((p) => p.id === deal.linkedRabProjectId)
+                : -1;
+
+              let targetProjectId =
+                linkedIdx >= 0
+                  ? dbState.projects[linkedIdx].id
+                  : `proj-pip-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+              const copySpkToProjectDoc = (projectId: string): ProjectDocument[] => {
+                if (!spk?.storedFileName) return [];
+                const srcPath = pipelineStore.resolveAttachmentPath(spk.storedFileName);
+                if (!fs.existsSync(srcPath)) return [];
+                const docId = `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                const cleanOrig = path.basename(spk.fileName).replace(/[^a-zA-Z0-9._-]/g, '_');
+                const destFileName = `${docId}_${cleanOrig}`;
+                const destPath = resolveConfinedPath(getAttachmentsDir(projectId), destFileName);
+                fs.copyFileSync(srcPath, destPath);
+                const nowIso = new Date().toISOString();
+                return [
+                  {
+                    id: docId,
+                    title: `SPK / Kontrak ${deal.prospectCode}`,
+                    category: 'kontrak_spk',
+                    fileName: spk.fileName,
+                    mimeType: spk.mimeType || 'application/octet-stream',
+                    sizeBytes: spk.sizeBytes,
+                    version: 'v1.0',
+                    sha256: spk.sha256,
+                    securityStatus: 'verified_compiled',
+                    uploadedByUserId: pendingReq.makerUserId,
+                    uploadedByUsername: pendingReq.makerUsername,
+                    uploadedByName: pendingReq.makerFullName,
+                    uploadedByRole: pendingReq.makerRole,
+                    uploadedAt: spk.uploadedAt || nowIso,
+                    verifiedByUsername: checker.username,
+                    verifiedByName: checker.fullName,
+                    verifiedAt: nowIso,
+                    notes: wonPayload.conversionNote || cleanNote,
+                    storedFileName: destFileName,
+                  },
+                ];
+              };
+
+              const spkDocs = copySpkToProjectDoc(targetProjectId);
+              const defaultEndDt = (() => {
+                const base = new Date();
+                base.setDate(base.getDate() + 120);
+                return base.toISOString().slice(0, 10);
+              })();
+
+              let finalProject: RabProject;
+              if (linkedIdx >= 0) {
+                const prevProj = dbState.projects[linkedIdx];
+                const activated = syncProjectSCurveWithWbs(
+                  {
+                    ...prevProj,
+                    client: deal.clientName,
+                    sector: deal.sector,
+                    location: deal.location || prevProj.location,
+                    startDate: wonPayload.contractStartDate || prevProj.startDate || today,
+                    endDate:
+                      wonPayload.contractEndDate ||
+                      (prevProj.endDate >= (wonPayload.contractStartDate || prevProj.startDate || today)
+                        ? prevProj.endDate
+                        : defaultEndDt),
+                    status: 'Berjalan',
+                    approvalStatus: 'approved',
+                    dualControlRequestId: pendingReq.id,
+                    isPipelineDraft: false,
+                    pipelineDealId: deal.id,
+                    updatedAt: today,
+                    documents: [...spkDocs, ...(prevProj.documents || [])],
+                    revisions: prevProj.revisions || [],
+                  },
+                  dbState.unitPrices,
+                  dbState.ahspRecipes,
+                );
+                finalProject = appendProjectRevisionSnapshot(activated, {
+                  user: checker,
+                  reason:
+                    cleanNote ||
+                    `Konversi Pipeline Won (${deal.prospectCode}) & Pengesahan Dokumen SPK`,
+                  source:
+                    (activated.revisions?.length || 0) === 0
+                      ? 'baseline'
+                      : 'dual_control_approval',
+                  dualControlRequestId: pendingReq.id,
+                }).updated;
+                dbState.projects[linkedIdx] = finalProject;
+              } else {
+                const startDt = wonPayload.contractStartDate || today;
+                const endDt =
+                  wonPayload.contractEndDate && wonPayload.contractEndDate >= startDt
+                    ? wonPayload.contractEndDate
+                    : defaultEndDt;
+                const seedDivisions =
+                  deal.estimatedValue > 0
+                    ? [
+                        {
+                          id: `div-${Date.now()}-1`,
+                          code: 'DIV-01',
+                          name: 'Lingkup Kontrak Utama (Hasil Tender)',
+                          items: [
+                            {
+                              id: `item-${Date.now()}-1`,
+                              code: 'PIP-BOQ-001',
+                              description: deal.projectName,
+                              unit: 'ls',
+                              volume: 1,
+                              sourceType: 'custom' as const,
+                              customUnitPrice: Math.round(deal.estimatedValue / 1.11),
+                              categoryOverride: 'jasa' as const,
+                              overheadPercent: 0,
+                              actualCost: 0,
+                              physicalProgress: 0,
+                              notes: `Konversi langsung dari Prospek ${deal.prospectCode}`,
+                            },
+                          ],
+                        },
+                      ]
+                    : [];
+
+                const createdProj = syncProjectSCurveWithWbs(
+                  {
+                    id: targetProjectId,
+                    code: `PRJ-${deal.prospectCode.replace(/^PIP-/, '')}`,
+                    name: deal.projectName,
+                    sector: deal.sector,
+                    client: deal.clientName,
+                    location: deal.location || 'Indonesia',
+                    projectPicName: deal.picName,
+                    regionalIndex: 1,
+                    taxPercent: 11,
+                    defaultOverheadPercent: 10,
+                    status: 'Berjalan',
+                    startDate: startDt,
+                    endDate: endDt,
+                    divisions: seedDivisions,
+                    sCurve: [
+                      { id: `p-${Date.now()}-1`, periodLabel: 'Bulan 1', plannedPercent: 20, earnedPercent: 0, actualCost: 0 },
+                      { id: `p-${Date.now()}-2`, periodLabel: 'Bulan 2', plannedPercent: 55, earnedPercent: 0, actualCost: 0 },
+                      { id: `p-${Date.now()}-3`, periodLabel: 'Bulan 3', plannedPercent: 85, earnedPercent: 0, actualCost: 0 },
+                      { id: `p-${Date.now()}-4`, periodLabel: 'Bulan 4', plannedPercent: 100, earnedPercent: 0, actualCost: 0 },
+                    ],
+                    updatedAt: today,
+                    documents: spkDocs,
+                    revisions: [],
+                    approvalStatus: 'approved',
+                    dualControlRequestId: pendingReq.id,
+                    isPipelineDraft: false,
+                    pipelineDealId: deal.id,
+                  },
+                  dbState.unitPrices,
+                  dbState.ahspRecipes,
+                );
+                finalProject = appendProjectRevisionSnapshot(createdProj, {
+                  user: checker,
+                  reason:
+                    cleanNote ||
+                    `Baseline Proyek Aktif dari Pipeline Won (${deal.prospectCode}) + SPK`,
+                  source: 'baseline',
+                  dualControlRequestId: pendingReq.id,
+                }).updated;
+                dbState.projects = [finalProject, ...dbState.projects];
+              }
+
+              saveDb(dbState);
+              const reconciled = accountingStore.reconcileWithEcosystem({
+                projects: dbState.projects,
+                unitPrices: dbState.unitPrices,
+                ahspRecipes: dbState.ahspRecipes,
+                loanLedgerState: loanLedger.getPublicState(),
+              });
+              loanLedger.recalculateWithAccounting(reconciled.state);
+
+              pipelineStore.applyWonApprovalDecision(deal.id, {
+                decision: 'approve',
+                spkAttachment: spk,
+                wonConvertedProjectId: finalProject.id,
+                linkedRabProjectId: finalProject.id,
+                reviewer: checker,
+                note: cleanNote,
+              });
+
+              auditStore.record({
+                user: checker,
+                req,
+                category: 'pipeline',
+                action: `Konversi Pipeline Won & Aktivasi Proyek (${deal.prospectCode})`,
+                targetName: `${deal.prospectCode} — ${deal.projectName}`,
+                dualControlRequestId: pendingReq.id,
+                makerUsername: pendingReq.makerUsername,
+                makerFullName: pendingReq.makerFullName,
+                makerSubmittedAt: pendingReq.createdAt,
+                checkerUsername: checker.username,
+                checkerFullName: checker.fullName,
+                checkerReviewedAt: new Date().toISOString(),
+                changes: [
+                  {
+                    field: 'Status Pipeline & Kontrak',
+                    before: deal.stage,
+                    after: `Won · Proyek Aktif ${finalProject.code}`,
+                  },
+                  {
+                    field: 'Dokumen SPK Kontrak',
+                    after: spk?.fileName || 'Terlampir',
+                  },
+                  ...(cleanNote ? [{ field: 'Catatan Checker', after: cleanNote }] : []),
+                ],
+              });
+            } else {
+              pipelineStore.deleteAttachmentFile(wonPayload.spkAttachment?.storedFileName);
+              pipelineStore.applyWonApprovalDecision(deal.id, {
+                decision: 'reject',
+                reviewer: checker,
+                note: cleanNote,
+              });
+              auditStore.record({
+                user: checker,
+                req,
+                category: 'pipeline',
+                action: `Menolak Konversi Won Pipeline (${deal.prospectCode})`,
+                targetName: `${deal.prospectCode} — ${deal.projectName}`,
+                dualControlRequestId: pendingReq.id,
+                makerUsername: pendingReq.makerUsername,
+                makerFullName: pendingReq.makerFullName,
+                makerSubmittedAt: pendingReq.createdAt,
+                checkerUsername: checker.username,
+                checkerFullName: checker.fullName,
+                checkerReviewedAt: new Date().toISOString(),
+                changes: [
+                  {
+                    field: 'Status Pengajuan Won',
+                    before: 'Pending Approval',
+                    after: 'Ditolak (Kembali ke tahap sebelumnya)',
+                  },
+                  ...(cleanNote ? [{ field: 'Alasan Penolakan', after: cleanNote }] : []),
+                ],
+              });
+            }
+            break;
+          }
         }
       } catch (err) {
         res.status(400).json({
@@ -938,13 +1530,53 @@ async function startServer() {
       });
 
       res.json({
-        request: reviewedReq,
+        request: enrichDualControlRequest(reviewedReq),
         dbState,
         accountingState: accountingStore.getState(),
         loanLedgerState: loanLedger.getPublicState(),
+        pipelineDeals: pipelineStore.list(),
       });
     },
   );
+
+  app.get('/api/notifications/activity', (req, res) => {
+    const user = getReqUser(req);
+    const limitParam = Number(req.query.limit);
+    const limit = Number.isFinite(limitParam) ? Math.min(80, Math.max(5, Math.round(limitParam))) : 40;
+    const items = auditStore
+      .list()
+      .filter((entry) => canUserViewActivity(user, entry))
+      .slice(0, limit)
+      .map(toActivityNotification);
+    res.json({ items });
+  });
+
+  app.get('/api/notifications/stream', (req, res) => {
+    const user = getReqUser(req);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    if (typeof res.flushHeaders === 'function') {
+      res.flushHeaders();
+    }
+
+    const client = { user, res };
+    activitySseClients.add(client);
+    res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, role: user.role })}\n\n`);
+
+    const keepAlive = setInterval(() => {
+      try {
+        res.write(': keepalive\n\n');
+      } catch {
+        // Ignore write errors
+      }
+    }, 25000);
+
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      activitySseClients.delete(client);
+    });
+  });
 
   app.get(
     '/api/audit-logs',
@@ -954,7 +1586,23 @@ async function startServer() {
     },
   );
 
-  app.get('/api/state', (_req, res) => {
+  app.get('/api/state', (req, res) => {
+    const user = getReqUser(req);
+    if (user.role === 'Project Manager') {
+      res.json({
+        ...dbState,
+        projects: dbState.projects.filter((p) => !p.isPipelineDraft && isApprovedRecord(p)),
+      });
+      return;
+    }
+    if (user.role === 'HR') {
+      res.json({
+        unitPrices: [],
+        ahspRecipes: [],
+        projects: dbState.projects.filter((p) => !p.isPipelineDraft && isApprovedRecord(p)),
+      });
+      return;
+    }
     res.json(dbState);
   });
 
@@ -1576,8 +2224,8 @@ async function startServer() {
   app.put(
     '/api/projects/:id',
     requireRole(
-      ['Administrator', 'Project Manager'],
-      'Akun Estimator hanya memiliki hak akses Inquiry dan Approval, tidak dapat mengubah struktur atau item proyek.',
+      ['Administrator', 'Estimator', 'Project Manager'],
+      'Peran akun Anda tidak berwenang mengubah struktur atau item proyek.',
     ),
     (req, res) => {
       const user = getReqUser(req);
@@ -1588,6 +2236,13 @@ async function startServer() {
         return;
       }
       const existing = dbState.projects[idx];
+      if (user.role === 'Estimator' && !existing.isPipelineDraft) {
+        res.status(403).json({
+          error:
+            'Akun Estimator hanya dapat mengubah Draf RAB Penawaran Pipeline, bukan proyek aktif yang sudah berjalan.',
+        });
+        return;
+      }
       const patch = (req.body || {}) as Partial<RabProject>;
 
       if (user.role === 'Project Manager') {
@@ -1713,6 +2368,8 @@ async function startServer() {
           divisions: nextDivisions,
           estimatorApproval: existing.estimatorApproval,
           documents: existing.documents,
+          revisions: existing.revisions,
+          dailyLogs: existing.dailyLogs,
         };
 
         let validatedPm: Omit<RabProject, 'id' | 'updatedAt'>;
@@ -1733,13 +2390,28 @@ async function startServer() {
         };
         dbState.projects[idx] = updatedPm;
         saveDb(dbState);
+        const rawOfflineQueuedAt = req.headers['x-offline-queued-at'];
+        const offlineQueuedAt =
+          typeof rawOfflineQueuedAt === 'string' && rawOfflineQueuedAt.trim()
+            ? sanitizeText(rawOfflineQueuedAt, 40, { rejectAngleBrackets: true })
+            : '';
+        const pmChanges = diffProjectChanges(existing, updatedPm);
+        if (offlineQueuedAt) {
+          pmChanges.push({
+            field: 'Sinkronisasi Offline-First',
+            before: `Direkam offline (${offlineQueuedAt})`,
+            after: `Disinkronkan otomatis ke server & Supabase (${new Date().toISOString()})`,
+          });
+        }
         auditStore.record({
           user,
           req,
           category: 'project_rab',
-          action: 'Pembaruan progres & kontrol eksekusi Project Management',
+          action: offlineQueuedAt
+            ? 'Pembaruan progres & kontrol eksekusi (Sinkronisasi Offline)'
+            : 'Pembaruan progres & kontrol eksekusi Project Management',
           targetName: `${updatedPm.code} — ${updatedPm.name}`,
-          changes: diffProjectChanges(existing, updatedPm),
+          changes: pmChanges,
         });
         res.json(updatedPm);
         return;
@@ -1751,6 +2423,8 @@ async function startServer() {
         ...patch,
         estimatorApproval: existing.estimatorApproval,
         documents: existing.documents,
+        revisions: existing.revisions,
+        dailyLogs: existing.dailyLogs,
       };
       let validatedAdmin: Omit<RabProject, 'id' | 'updatedAt'>;
       try {
@@ -1761,6 +2435,55 @@ async function startServer() {
       }
 
       const today = new Date().toISOString().slice(0, 10);
+      if (existing.isPipelineDraft && existing.pipelineDealId) {
+        const updatedQuoteDraft: RabProject = syncProjectSCurveWithWbs(
+          {
+            ...validatedAdmin,
+            id,
+            updatedAt: today,
+            approvalStatus: 'pending_approval',
+            dualControlRequestId: existing.dualControlRequestId,
+            isPipelineDraft: true,
+            pipelineDealId: existing.pipelineDealId,
+          },
+          dbState.unitPrices,
+          dbState.ahspRecipes,
+        );
+        dbState.projects[idx] = updatedQuoteDraft;
+        saveDb(dbState);
+
+        const computed = computeProjectSummary(
+          updatedQuoteDraft,
+          dbState.unitPrices,
+          dbState.ahspRecipes,
+          'id',
+        );
+        const syncedDeal = pipelineStore.syncValueFromRab(
+          existing.pipelineDealId,
+          computed.grandTotalBudget,
+          user,
+          updatedQuoteDraft.code,
+        );
+        auditStore.record({
+          user,
+          req,
+          category: 'pipeline',
+          action: 'Memperbarui Draf RAB Penawaran & Sinkronisasi Nilai Pipeline',
+          targetName: `${updatedQuoteDraft.code} — ${updatedQuoteDraft.name}`,
+          changes: [
+            {
+              field: 'Estimasi Nilai Penawaran (RAB + PPN)',
+              after: fmtRp(computed.grandTotalBudget),
+            },
+          ],
+        });
+        res.json({
+          project: updatedQuoteDraft,
+          pipelineDeal: syncedDeal,
+        });
+        return;
+      }
+
       if (existing.approvalStatus === 'pending_approval') {
         const updatedDraft: RabProject = {
           ...validatedAdmin,
@@ -1795,7 +2518,19 @@ async function startServer() {
         updatedAt: today,
         approvalStatus: 'approved',
       };
+      const rawAdminOfflineQueuedAt = req.headers['x-offline-queued-at'];
+      const adminOfflineQueuedAt =
+        typeof rawAdminOfflineQueuedAt === 'string' && rawAdminOfflineQueuedAt.trim()
+          ? sanitizeText(rawAdminOfflineQueuedAt, 40, { rejectAngleBrackets: true })
+          : '';
       const changes = diffProjectChanges(existing, stagedCandidate);
+      if (adminOfflineQueuedAt) {
+        changes.push({
+          field: 'Sinkronisasi Offline-First',
+          before: `Direkam offline (${adminOfflineQueuedAt})`,
+          after: `Disinkronkan ke server (${new Date().toISOString()})`,
+        });
+      }
       const dcReq = dualControlStore.enqueue({
         module: 'rab_project',
         actionType: 'update',
@@ -1810,7 +2545,9 @@ async function startServer() {
         user,
         req,
         category: 'dual_control',
-        action: 'Mengajukan perubahan nominal/struktur RAB & Proyek (Maker · Pending Approval)',
+        action: adminOfflineQueuedAt
+          ? 'Mengajukan perubahan nominal/struktur RAB & Proyek (Sinkronisasi Offline · Maker)'
+          : 'Mengajukan perubahan nominal/struktur RAB & Proyek (Maker · Pending Approval)',
         targetName: `${existing.code} — ${existing.name}`,
         dualControlRequestId: dcReq.id,
         makerUsername: user.username,
@@ -1885,7 +2622,7 @@ async function startServer() {
           ? 'Review'
           : existing.status;
 
-    const updated: RabProject = {
+    const baseUpdated: RabProject = {
       ...existing,
       status: nextStatus,
       updatedAt: today,
@@ -1902,6 +2639,15 @@ async function startServer() {
         note: note?.trim() || undefined,
       },
     };
+
+    const updated =
+      resolvedDecision === 'approved'
+        ? appendProjectRevisionSnapshot(baseUpdated, {
+            user,
+            reason: note?.trim() || 'Pengesahan Final Estimator',
+            source: 'estimator_approval',
+          }).updated
+        : baseUpdated;
 
     dbState.projects[idx] = updated;
     saveDb(dbState);
@@ -1960,6 +2706,394 @@ async function startServer() {
 
     res.json(updated);
   });
+
+  app.post(
+    '/api/projects/:id/revisions',
+    requireRole(['Administrator', 'Estimator'], 'Hanya Administrator atau Estimator yang berwenang merekam versi / addendum RAB.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { id } = req.params;
+      const idx = dbState.projects.findIndex((p) => p.id === id);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Proyek tidak ditemukan.' });
+        return;
+      }
+
+      const existing = dbState.projects[idx];
+      let cleanReason = '';
+      try {
+        cleanReason = sanitizeText((req.body as { reason?: unknown })?.reason, 300, {
+          fieldLabel: 'Alasan Revisi / Addendum RAB',
+          rejectAngleBrackets: true,
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Alasan revisi tidak valid.' });
+        return;
+      }
+      if (cleanReason.length < 3) {
+        res.status(400).json({ error: 'Tuliskan alasan/keterangan addendum minimal 3 karakter.' });
+        return;
+      }
+
+      const { updated, snapshot } = appendProjectRevisionSnapshot(existing, {
+        user,
+        reason: cleanReason,
+        source: (existing.revisions?.length || 0) === 0 ? 'baseline' : 'manual_addendum',
+      });
+      dbState.projects[idx] = updated;
+      saveDb(dbState);
+
+      auditStore.record({
+        user,
+        req,
+        category: 'project_rab',
+        action: `Merekam Versi Anggaran RAB (${snapshot.revisionCode})`,
+        targetName: `${updated.code} — ${updated.name}`,
+        changes: [
+          {
+            field: 'Versi / Addendum RAB',
+            after: `${snapshot.revisionCode} · ${fmtRp(snapshot.grandTotalBudget)} (${snapshot.itemCount} item)`,
+          },
+          {
+            field: 'Catatan Addendum',
+            after: cleanReason,
+          },
+        ],
+      });
+
+      res.status(201).json({ project: updated, revision: snapshot });
+    },
+  );
+
+  const ALLOWED_DAILY_PHOTO_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif']);
+  const ALLOWED_DAILY_PHOTO_MIMES = new Set([
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+  ]);
+  const MAX_DAILY_PHOTO_BYTES = 8 * 1024 * 1024; // 8 MB
+
+  app.post(
+    '/api/projects/:id/daily-logs',
+    requireRole(
+      ['Administrator', 'Project Manager'],
+      'Hanya Administrator atau Project Manager / Pengawas Lapangan yang berwenang mengirim laporan harian lapangan.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { id } = req.params;
+      const idx = dbState.projects.findIndex((p) => p.id === id);
+      if (idx === -1) {
+        res.status(404).json({ error: 'Proyek tidak ditemukan.' });
+        return;
+      }
+
+      const existing = dbState.projects[idx];
+      if (user.role === 'Project Manager' && (existing.isPipelineDraft || !isApprovedRecord(existing))) {
+        res.status(403).json({
+          error:
+            'Proyek draft belum disetujui pada Dual Control sehingga laporan harian lapangan belum dapat dicatat.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as {
+        date?: string;
+        progressPercent?: number;
+        periodId?: string;
+        presentEmployeeIds?: unknown;
+        totalWorkerPool?: number;
+        note?: string;
+        photoUpload?: {
+          fileName?: string;
+          mimeType?: string;
+          base64Content?: string;
+        } | null;
+        offlineMeta?: {
+          clientQueueId?: string;
+          queuedAt?: string;
+        } | null;
+      };
+
+      let cleanClientQueueId: string | undefined;
+      let cleanOfflineQueuedAt: string | undefined;
+      if (body.offlineMeta && typeof body.offlineMeta === 'object') {
+        if (typeof body.offlineMeta.clientQueueId === 'string' && body.offlineMeta.clientQueueId.trim()) {
+          cleanClientQueueId = sanitizeText(body.offlineMeta.clientQueueId, 100, {
+            fieldLabel: 'Offline Queue ID',
+            rejectAngleBrackets: true,
+          });
+        }
+        if (typeof body.offlineMeta.queuedAt === 'string' && body.offlineMeta.queuedAt.trim()) {
+          cleanOfflineQueuedAt = sanitizeText(body.offlineMeta.queuedAt, 40, {
+            fieldLabel: 'Offline Queued Timestamp',
+            rejectAngleBrackets: true,
+          });
+        }
+      }
+
+      if (cleanClientQueueId && Array.isArray(existing.dailyLogs)) {
+        const duplicate = existing.dailyLogs.find((entry) => entry.clientQueueId === cleanClientQueueId);
+        if (duplicate) {
+          res.status(200).json({
+            project: existing,
+            dailyLog: duplicate,
+            deduplicated: true,
+          });
+          return;
+        }
+      }
+
+      const nowIso = new Date().toISOString();
+      const rawDate = typeof body.date === 'string' && body.date.trim() ? body.date.trim() : nowIso.slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+        res.status(400).json({ error: 'Format tanggal laporan harian harus YYYY-MM-DD.' });
+        return;
+      }
+
+      let validatedProgress: number;
+      try {
+        validatedProgress = validateStrictNumber(body.progressPercent, {
+          label: 'Progres Fisik Kurva-S (%)',
+          min: 0,
+          max: 100,
+          allowZero: true,
+        });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Persentase progres fisik harus antara 0% sampai 100%.',
+        });
+        return;
+      }
+      const roundedProgress = Math.round(validatedProgress * 10) / 10;
+
+      let cleanNote: string | undefined;
+      if (typeof body.note === 'string' && body.note.trim()) {
+        try {
+          cleanNote = sanitizeText(body.note, 300, {
+            fieldLabel: 'Catatan Lapangan',
+            rejectAngleBrackets: true,
+          });
+        } catch (err) {
+          res.status(400).json({
+            error: err instanceof Error ? err.message : 'Catatan lapangan tidak valid.',
+          });
+          return;
+        }
+      }
+
+      // Match present employee IDs strictly against active HR directory records
+      const activeEmployees = hrStore
+        .listEmployees(user.role)
+        .filter((emp) => emp.isActive !== false);
+      const activeEmpMap = new Map(activeEmployees.map((emp) => [emp.id, emp]));
+      const rawIds = Array.isArray(body.presentEmployeeIds) ? body.presentEmployeeIds : [];
+      const seenEmpIds = new Set<string>();
+      const presentEmployeeIds: string[] = [];
+      const presentEmployeeNames: string[] = [];
+      for (const rawEmpId of rawIds.slice(0, 200)) {
+        if (typeof rawEmpId !== 'string') continue;
+        const cleanEmpId = rawEmpId.trim();
+        if (!cleanEmpId || seenEmpIds.has(cleanEmpId)) continue;
+        const matchedEmp = activeEmpMap.get(cleanEmpId);
+        if (!matchedEmp) continue;
+        seenEmpIds.add(cleanEmpId);
+        presentEmployeeIds.push(matchedEmp.id);
+        presentEmployeeNames.push(matchedEmp.fullName);
+      }
+
+      const assignedWorkersCount = activeEmployees.filter((e) =>
+        e.assignedProjectIds.includes(existing.id),
+      ).length;
+      const fallbackPool = assignedWorkersCount > 0 ? assignedWorkersCount : activeEmployees.length;
+      const totalWorkerPool =
+        typeof body.totalWorkerPool === 'number' &&
+        Number.isFinite(body.totalWorkerPool) &&
+        body.totalWorkerPool >= presentEmployeeIds.length
+          ? Math.round(body.totalWorkerPool)
+          : Math.max(presentEmployeeIds.length, fallbackPool);
+
+      // Optional field photo upload (saved safely in confined attachments directory + linked in project.documents)
+      let attachedDoc: ProjectDocument | undefined;
+      if (body.photoUpload && typeof body.photoUpload === 'object') {
+        const { fileName, mimeType, base64Content } = body.photoUpload;
+        if (!fileName || !base64Content) {
+          res.status(400).json({ error: 'Berkas foto dokumentasi lapangan tidak lengkap.' });
+          return;
+        }
+        const ext = path.extname(fileName).toLowerCase();
+        if (!ALLOWED_DAILY_PHOTO_EXTENSIONS.has(ext)) {
+          res.status(400).json({
+            error: `Format foto ${ext || '(tanpa ekstensi)'} tidak diizinkan. Gunakan JPG, PNG, WEBP, atau HEIC.`,
+          });
+          return;
+        }
+        const normalizedMime = (mimeType || '').toLowerCase().trim();
+        if (normalizedMime && !ALLOWED_DAILY_PHOTO_MIMES.has(normalizedMime)) {
+          res.status(400).json({ error: 'Tipe MIME foto dokumentasi tidak diizinkan.' });
+          return;
+        }
+        const cleanBase64 = base64Content.includes(',')
+          ? base64Content.split(',').slice(1).join(',')
+          : base64Content;
+        const buffer = Buffer.from(cleanBase64, 'base64');
+        if (buffer.length === 0 || buffer.length > MAX_DAILY_PHOTO_BYTES) {
+          res.status(400).json({
+            error: 'Ukuran foto dokumentasi tidak valid atau melebihi batas 8 MB.',
+          });
+          return;
+        }
+        const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+        const safeOrigName = path.basename(fileName).replace(/[^a-zA-Z0-9._-]/g, '_');
+        const docId = `doc-daily-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const storedFileName = `${docId}_${safeOrigName}`;
+        let destPath: string;
+        try {
+          destPath = resolveConfinedPath(getAttachmentsDir(id), storedFileName);
+        } catch {
+          res.status(400).json({ error: 'Nama file foto dokumentasi tidak valid.' });
+          return;
+        }
+        fs.writeFileSync(destPath, buffer);
+
+        const resolvedMime =
+          normalizedMime ||
+          (ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg');
+
+        attachedDoc = {
+          id: docId,
+          title: `Dokumentasi Lapangan (${rawDate})`,
+          category: 'kurva_s_jadwal',
+          fileName: path.basename(fileName),
+          mimeType: resolvedMime,
+          sizeBytes: buffer.length,
+          version: 'Harian',
+          sha256,
+          securityStatus: 'draft',
+          uploadedByUserId: user.id,
+          uploadedByUsername: user.username,
+          uploadedByName: user.fullName,
+          uploadedByRole: user.role,
+          uploadedAt: nowIso,
+          notes:
+            cleanNote ||
+            `Laporan harian ${rawDate} · Progres ${roundedProgress.toFixed(1)}% · Hadir ${presentEmployeeIds.length}/${totalWorkerPool}`,
+          storedFileName,
+        };
+      }
+
+      const progressRes = applyTargetProgressToProjectWbs(
+        existing,
+        roundedProgress,
+        dbState.unitPrices,
+        dbState.ahspRecipes,
+        typeof body.periodId === 'string' && body.periodId.trim() ? body.periodId.trim() : undefined,
+      );
+
+      const dailyLog: DailyFieldLogEntry = {
+        id: `dlog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        date: rawDate,
+        timestamp: nowIso,
+        periodId: progressRes.targetPeriodId,
+        periodLabel: progressRes.targetPeriodLabel,
+        previousProgressPercent: progressRes.previousProgressPercent,
+        reportedProgressPercent: progressRes.appliedProgressPercent,
+        presentEmployeeIds,
+        presentEmployeeNames,
+        attendanceCount: presentEmployeeIds.length,
+        totalWorkerPool,
+        ...(attachedDoc
+          ? {
+              photoDocumentId: attachedDoc.id,
+              photoFileName: attachedDoc.fileName,
+            }
+          : {}),
+        ...(cleanNote ? { note: cleanNote } : {}),
+        submittedByUserId: user.id,
+        submittedByUsername: user.username,
+        submittedByName: user.fullName,
+        submittedByRole: user.role,
+        ...(cleanClientQueueId ? { clientQueueId: cleanClientQueueId } : {}),
+        ...(cleanOfflineQueuedAt ? { offlineCapturedAt: cleanOfflineQueuedAt } : {}),
+        ...(cleanClientQueueId || cleanOfflineQueuedAt ? { syncedFromOffline: true } : {}),
+      };
+
+      const nextDocuments = attachedDoc
+        ? [attachedDoc, ...(progressRes.updatedProject.documents || [])]
+        : progressRes.updatedProject.documents;
+      const nextDailyLogs = [dailyLog, ...(progressRes.updatedProject.dailyLogs || [])].slice(0, 120);
+
+      const finalProject: RabProject = {
+        ...progressRes.updatedProject,
+        updatedAt: nowIso.slice(0, 10),
+        ...(nextDocuments ? { documents: nextDocuments } : {}),
+        dailyLogs: nextDailyLogs,
+      };
+
+      dbState.projects[idx] = finalProject;
+      saveDb(dbState);
+
+      const workerSummary =
+        presentEmployeeNames.length > 0
+          ? `${presentEmployeeIds.length}/${totalWorkerPool} hadir (${presentEmployeeNames.slice(0, 3).join(', ')}${presentEmployeeNames.length > 3 ? `, +${presentEmployeeNames.length - 3}` : ''})`
+          : `${presentEmployeeIds.length}/${totalWorkerPool} pekerja hadir`;
+
+      const auditChanges: AuditChangeDetail[] = [
+        {
+          field: 'Progres Fisik Kurva-S',
+          before: `${progressRes.previousProgressPercent.toFixed(1)}%`,
+          after: `${progressRes.appliedProgressPercent.toFixed(1)}% (Periode ${progressRes.targetPeriodLabel})`,
+        },
+        {
+          field: 'Kehadiran Pekerja Lapangan',
+          after: workerSummary,
+        },
+        {
+          field: 'Tanggal Laporan Harian',
+          after: rawDate,
+        },
+      ];
+      if (attachedDoc) {
+        auditChanges.push({
+          field: 'Dokumentasi Foto Lapangan',
+          after: `${attachedDoc.fileName} (SHA-256 ${attachedDoc.sha256.slice(0, 12)}...)`,
+        });
+      }
+      if (cleanNote) {
+        auditChanges.push({
+          field: 'Catatan Lapangan',
+          after: cleanNote,
+        });
+      }
+      if (cleanClientQueueId || cleanOfflineQueuedAt) {
+        auditChanges.push({
+          field: 'Sinkronisasi Offline-First',
+          before: cleanOfflineQueuedAt ? `Direkam offline (${cleanOfflineQueuedAt})` : 'Direkam offline',
+          after: `Disinkronkan otomatis ke server & Supabase (${nowIso})`,
+        });
+      }
+
+      auditStore.record({
+        user,
+        req,
+        category: 'project_rab',
+        action: cleanOfflineQueuedAt
+          ? `Laporan Harian Cepat Offline (${progressRes.appliedProgressPercent.toFixed(1)}% · ${presentEmployeeIds.length} pekerja hadir)`
+          : `Laporan Harian Cepat (${progressRes.appliedProgressPercent.toFixed(1)}% · ${presentEmployeeIds.length} pekerja hadir)`,
+        targetName: `${finalProject.code} — ${finalProject.name}`,
+        changes: auditChanges,
+      });
+
+      res.status(201).json({
+        project: finalProject,
+        dailyLog,
+        ...(attachedDoc ? { document: attachedDoc } : {}),
+      });
+    },
+  );
 
   app.delete(
     '/api/projects/:id',
@@ -2384,10 +3518,17 @@ async function startServer() {
   });
 
   app.get('/api/projects/:id/documents/:docId/download', (req, res) => {
+    const user = getReqUser(req);
     const { id, docId } = req.params;
     const project = dbState.projects.find((p) => p.id === id);
     if (!project) {
       res.status(404).json({ error: 'Proyek tidak ditemukan.' });
+      return;
+    }
+    if (user.role === 'Project Manager' && (project.isPipelineDraft || !isApprovedRecord(project))) {
+      res.status(403).json({
+        error: 'Akses ditolak: Dokumen draf pipeline sebelum Won hanya tersedia untuk Administrator & Estimator.',
+      });
       return;
     }
     const doc = (project.documents || []).find((d) => d.id === docId);
@@ -3268,17 +4409,346 @@ async function startServer() {
       res.status(404).json({ error: 'Berkas bukti transaksi tidak ditemukan.' });
       return;
     }
-    const matched = accountingStore
+    const matchedLive = accountingStore
       .getState()
-      .expenses.find((e) => e.proofFile?.storedFileName === safeName);
+      .expenses.find((e) => e.proofFile?.storedFileName === safeName)?.proofFile;
+    let matchedPending: ExpenseProofFile | undefined;
+    if (!matchedLive) {
+      for (const dc of dualControlStore.list()) {
+        if (dc.module !== 'accounting_expense') continue;
+        const afterPf = (dc.afterPayload as Partial<CompanyExpenseEntry> | undefined)?.proofFile;
+        if (afterPf?.storedFileName === safeName) {
+          matchedPending = afterPf;
+          break;
+        }
+        const beforePf = (dc.beforeSnapshot as Partial<CompanyExpenseEntry> | undefined)?.proofFile;
+        if (beforePf?.storedFileName === safeName) {
+          matchedPending = beforePf;
+          break;
+        }
+      }
+    }
+    const resolvedProof = matchedLive || matchedPending;
     const disposition = req.query.inline === '1' ? 'inline' : 'attachment';
-    res.setHeader('Content-Type', matched?.proofFile?.mimeType || 'application/octet-stream');
+    res.setHeader('Content-Type', resolvedProof?.mimeType || 'application/octet-stream');
     res.setHeader(
       'Content-Disposition',
-      `${disposition}; filename="${(matched?.proofFile?.fileName || safeName).replace(/"/g, '')}"`,
+      `${disposition}; filename="${(resolvedProof?.fileName || safeName).replace(/"/g, '')}"`,
     );
     res.sendFile(filePath);
   });
+
+  // CHART OF ACCOUNTS (COA) & JURNAL UMUM (NON-KAS) + TAGGING PAJAK
+  app.post(
+    '/api/accounting/coa',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang menambah akun COA.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { account, state } = accountingStore.addCoaAccount(req.body);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Menambahkan akun Chart of Accounts (COA)',
+          targetName: `${account.code} — ${account.name}`,
+          changes: [
+            { field: 'Kategori Akun', after: account.category },
+            { field: 'Saldo Normal', after: account.normalBalance },
+            { field: 'Saldo Awal', after: fmtRp(account.openingBalance) },
+          ],
+        });
+        res.status(201).json({
+          account,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Data akun COA tidak valid.' });
+      }
+    },
+  );
+
+  app.put(
+    '/api/accounting/coa/:id',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang mengubah akun COA.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { before, account, state } = accountingStore.updateCoaAccount(req.params.id, req.body);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Memperbarui akun Chart of Accounts (COA)',
+          targetName: `${account.code} — ${account.name}`,
+          changes: [
+            { field: 'Nama Akun', before: before.name, after: account.name },
+            { field: 'Saldo Awal', before: fmtRp(before.openingBalance), after: fmtRp(account.openingBalance) },
+            { field: 'Status Aktif', before: String(before.isActive), after: String(account.isActive) },
+          ],
+        });
+        res.json({
+          account,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal memperbarui akun COA.' });
+      }
+    },
+  );
+
+  app.delete(
+    '/api/accounting/coa/:id',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang menghapus akun COA.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { deleted, state } = accountingStore.deleteCoaAccount(req.params.id);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Menghapus akun Chart of Accounts (COA)',
+          targetName: `${deleted.code} — ${deleted.name}`,
+          changes: [{ field: 'Akun Dihapus', before: `${deleted.code} (${deleted.category})` }],
+        });
+        res.json({
+          deleted,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal menghapus akun COA.' });
+      }
+    },
+  );
+
+  app.post(
+    '/api/accounting/journals',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang mencatat Jurnal Umum.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { journal, state } = accountingStore.addJournalEntry(req.body, user.username);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: `Mencatat Jurnal Umum (${journal.status.toUpperCase()})`,
+          targetName: `${journal.journalNo} — ${journal.description}`,
+          changes: [
+            { field: 'Jenis Jurnal', after: journal.entryType },
+            { field: 'Total Debit / Kredit', after: fmtRp(journal.totalDebit) },
+            { field: 'Status Posting', after: journal.status },
+          ],
+        });
+        res.status(201).json({
+          journal,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Entri Jurnal Umum tidak valid.' });
+      }
+    },
+  );
+
+  app.put(
+    '/api/accounting/journals/:id',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang memperbarui Jurnal Umum.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { before, journal, state } = accountingStore.updateJournalEntry(req.params.id, req.body);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Memperbarui entri Jurnal Umum',
+          targetName: `${journal.journalNo} — ${journal.description}`,
+          changes: [
+            { field: 'Status', before: before.status, after: journal.status },
+            { field: 'Nominal', before: fmtRp(before.totalDebit), after: fmtRp(journal.totalDebit) },
+          ],
+        });
+        res.json({
+          journal,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal memperbarui Jurnal Umum.' });
+      }
+    },
+  );
+
+  app.delete(
+    '/api/accounting/journals/:id',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang menghapus Jurnal Umum.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { deleted, state } = accountingStore.deleteJournalEntry(req.params.id);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Menghapus entri Jurnal Umum',
+          targetName: `${deleted.journalNo} — ${deleted.description}`,
+          changes: [{ field: 'Nominal Jurnal', before: fmtRp(deleted.totalDebit) }],
+        });
+        res.json({
+          deleted,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal menghapus Jurnal Umum.' });
+      }
+    },
+  );
+
+  app.patch(
+    '/api/accounting/tax-tags',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang memperbarui klasifikasi pajak transaksi.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const body = (req.body || {}) as {
+          sourceType?: 'income' | 'expense';
+          id?: string;
+          vatEnabled?: boolean;
+          vatRate?: number;
+          pphType?: 'none' | 'pph_4_2' | 'pph_21' | 'pph_23';
+          pphRate?: number;
+          taxDeductibility?: 'deductible' | 'non_deductible';
+          taxInvoiceNo?: string;
+        };
+        if ((body.sourceType !== 'income' && body.sourceType !== 'expense') || !body.id) {
+          throw new Error('Parameter transaksi pajak tidak valid.');
+        }
+        const { targetLabel, state } = accountingStore.updateTransactionTaxTag({
+          sourceType: body.sourceType,
+          id: body.id,
+          vatEnabled: Boolean(body.vatEnabled),
+          vatRate: Number(body.vatRate ?? 11),
+          pphType: body.pphType || 'none',
+          pphRate: Number(body.pphRate ?? 0),
+          taxDeductibility: body.taxDeductibility,
+          taxInvoiceNo: body.taxInvoiceNo,
+        });
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Memperbarui klasifikasi pajak & deductibility transaksi',
+          targetName: targetLabel,
+          changes: [
+            { field: 'PPN', after: body.vatEnabled ? `Ya (${Number(body.vatRate ?? 11)}%)` : 'Non-PPN' },
+            { field: 'PPh', after: `${body.pphType || 'none'} (${Number(body.pphRate ?? 0)}%)` },
+            ...(body.taxDeductibility ? [{ field: 'Sifat Fiskal', after: body.taxDeductibility }] : []),
+          ],
+        });
+        res.json({
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal memperbarui klasifikasi pajak.' });
+      }
+    },
+  );
+
+  // DIREKTORI VENDOR & REKANAN (ADMIN CRUD, ESTIMATOR READ-ONLY)
+  app.post(
+    '/api/accounting/vendors',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang mendaftarkan vendor atau rekanan baru.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { vendor, state } = accountingStore.addVendor(req.body);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Menambahkan vendor / rekanan baru ke direktori',
+          targetName: `${vendor.code} — ${vendor.name}`,
+          changes: [
+            { field: 'Jenis & Kualifikasi', after: `${vendor.vendorType} (${vendor.qualification})` },
+            { field: 'Nilai Kontrak', after: fmtRp(vendor.contractValue) },
+          ],
+        });
+        res.status(201).json({
+          vendor,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal menambahkan data vendor.' });
+      }
+    },
+  );
+
+  app.put(
+    '/api/accounting/vendors/:id',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang memperbarui profil vendor atau rekanan.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { before, vendor, state } = accountingStore.updateVendor(req.params.id, req.body);
+        const changes: AuditChangeDetail[] = [];
+        if (before.name !== vendor.name) changes.push({ field: 'Nama Vendor', before: before.name, after: vendor.name });
+        if (before.qualification !== vendor.qualification) changes.push({ field: 'Kualifikasi', before: before.qualification, after: vendor.qualification });
+        if (before.contractValue !== vendor.contractValue) changes.push({ field: 'Nilai Kontrak', before: fmtRp(before.contractValue), after: fmtRp(vendor.contractValue) });
+        if (before.status !== vendor.status) changes.push({ field: 'Status', before: before.status, after: vendor.status });
+        if (changes.length === 0) changes.push({ field: 'Pembaruan Profil Vendor', after: `${vendor.code} — ${vendor.name}` });
+
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Memperbarui profil vendor / rekanan',
+          targetName: `${vendor.code} — ${vendor.name}`,
+          changes,
+        });
+        res.json({
+          vendor,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal memperbarui profil vendor.' });
+      }
+    },
+  );
+
+  app.delete(
+    '/api/accounting/vendors/:id',
+    requireRole(['Administrator'], 'Hanya Administrator yang berwenang menghapus data vendor atau rekanan.'),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const { deleted, state } = accountingStore.deleteVendor(req.params.id);
+        auditStore.record({
+          user,
+          req,
+          category: 'accounting',
+          action: 'Menghapus vendor / rekanan dari direktori',
+          targetName: `${deleted.code} — ${deleted.name}`,
+          changes: [{ field: 'Nilai Kontrak Terdaftar', before: fmtRp(deleted.contractValue) }],
+        });
+        res.json({
+          deleted,
+          state,
+          loanLedgerState: loanLedger.getPublicState(),
+        });
+      } catch (err) {
+        res.status(400).json({ error: err instanceof Error ? err.message : 'Gagal menghapus data vendor.' });
+      }
+    },
+  );
 
   // MANAJEMEN PINJAMAN INTERNAL (LOAN LEDGER MANDIRI — DUAL CONTROL MAKER-CHECKER)
   app.use('/api/loans', requireAuth);
@@ -3678,6 +5148,7 @@ async function startServer() {
         loanLedger: loanLedger.getPublicState(),
         auditLogs: auditStore.list(),
         dualControlRequests: dualControlStore.list(),
+        pipelineDeals: pipelineStore.list(),
       };
       const integrityChecksum = crypto
         .createHash('sha256')
@@ -3790,6 +5261,10 @@ async function startServer() {
 
       if (Array.isArray(payload.modules.dualControlRequests)) {
         dualControlStore.restoreRequests(payload.modules.dualControlRequests);
+      }
+
+      if (Array.isArray(payload.modules.pipelineDeals)) {
+        pipelineStore.restoreDeals(payload.modules.pipelineDeals);
       }
 
       let restoredLoanLedger = loanLedger.restorePublicState(
@@ -4052,6 +5527,1412 @@ async function startServer() {
               : 'Gagal memproses migrasi multi-format.',
         });
       }
+    },
+  );
+
+  // PIPELINE BISNIS & TENDER (SALES & PROJECT PIPELINE)
+  app.get('/api/pipeline', (req, res) => {
+    const user = getReqUser(req);
+    const allDeals = pipelineStore.list();
+    // RBAC: Project Manager can ONLY see deals whose stage is 'won'
+    const visibleDeals =
+      user.role === 'Project Manager'
+        ? allDeals.filter((d) => d.stage === 'won')
+        : allDeals;
+
+    res.json({
+      deals: visibleDeals,
+      nextProspectCode: pipelineStore.nextProspectCode(),
+    });
+  });
+
+  app.post(
+    '/api/pipeline',
+    requireRole(
+      ['Administrator', 'Estimator'],
+      'Hanya Administrator atau Estimator yang berwenang membuat entri prospek pipeline baru.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const body = (req.body || {}) as Partial<PipelineDeal> & {
+        torUpload?: { fileName?: string; mimeType?: string; base64Content?: string; notes?: string };
+      };
+      let validated: ReturnType<typeof validatePipelineDealInput>;
+      try {
+        validated = validatePipelineDealInput(body);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Data prospek pipeline tidak valid.',
+        });
+        return;
+      }
+
+      if (validated.stage === 'won') {
+        res.status(400).json({
+          error:
+            'Status Won (Kontrak Diterima) wajib melalui alur Konversi Won dengan unggah dokumen SPK dan persetujuan Dual Control.',
+        });
+        return;
+      }
+
+      let torAttachments: PipelineAttachment[] = [];
+      if (body.torUpload?.fileName && body.torUpload?.base64Content) {
+        try {
+          const att = pipelineStore.saveAttachmentFile({
+            docType: 'tor',
+            fileName: body.torUpload.fileName,
+            mimeType: body.torUpload.mimeType,
+            base64Content: body.torUpload.base64Content,
+            uploadedBy: user,
+            notes: body.torUpload.notes,
+          });
+          torAttachments = [att];
+        } catch (err) {
+          res.status(400).json({
+            error: err instanceof Error ? err.message : 'Gagal menyimpan lampiran dokumen TOR.',
+          });
+          return;
+        }
+      }
+
+      const created = pipelineStore.create(
+        {
+          ...validated,
+          torAttachments,
+        },
+        user,
+      );
+
+      auditStore.record({
+        user,
+        req,
+        category: 'pipeline',
+        action: `Menambah Prospek Pipeline (${created.prospectCode})`,
+        targetName: `${created.prospectCode} — ${created.projectName}`,
+        changes: [
+          {
+            field: 'Calon Klien & Sektor',
+            after: `${created.clientName} · ${created.sector}`,
+          },
+          {
+            field: 'Estimasi Kontrak & Probabilitas',
+            after: `${fmtRp(created.estimatedValue)} (${created.winProbability}%)`,
+          },
+          {
+            field: 'Tahap Awal & Target Closing',
+            after: `${created.stage} · Target ${created.targetClosingDate}`,
+          },
+          ...(torAttachments.length > 0
+            ? [{ field: 'Dokumen TOR / Tender', after: torAttachments[0].fileName }]
+            : []),
+        ],
+      });
+
+      res.status(201).json({
+        deal: created,
+        nextProspectCode: pipelineStore.nextProspectCode(),
+      });
+    },
+  );
+
+  app.put(
+    '/api/pipeline/:id',
+    requireRole(
+      ['Administrator', 'Estimator'],
+      'Hanya Administrator atau Estimator yang berwenang memperbarui data atau tahapan pipeline.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { id } = req.params;
+      const existing = pipelineStore.getById(id);
+      if (!existing) {
+        res.status(404).json({ error: 'Entri prospek pipeline tidak ditemukan.' });
+        return;
+      }
+
+      if (existing.approvalStatus === 'pending_approval') {
+        res.status(409).json({
+          error:
+            'Prospek ini sedang menunggu persetujuan Konversi Won pada antrean Dual Control dan belum dapat diubah.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as Partial<PipelineDeal> & {
+        historyNote?: string;
+        torUpload?: { fileName?: string; mimeType?: string; base64Content?: string; notes?: string };
+      };
+
+      if (body.stage === 'won' && existing.stage !== 'won') {
+        res.status(400).json({
+          error:
+            'Perpindahan ke tahap Won (Kontrak Diterima) wajib melalui modal Konversi Won (unggah SPK + Dual Control).',
+        });
+        return;
+      }
+
+      if (existing.stage === 'won' && body.stage && body.stage !== 'won') {
+        res.status(400).json({
+          error:
+            'Prospek berstatus Won yang sudah dikonversi menjadi kontrak aktif tidak dapat dipindahkan mundur.',
+        });
+        return;
+      }
+
+      let validated: ReturnType<typeof validatePipelineDealInput>;
+      try {
+        validated = validatePipelineDealInput({
+          ...existing,
+          ...body,
+        });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Pembaruan data pipeline tidak valid.',
+        });
+        return;
+      }
+
+      const nextAttachments = [...(existing.torAttachments || [])];
+      if (body.torUpload?.fileName && body.torUpload?.base64Content) {
+        try {
+          const att = pipelineStore.saveAttachmentFile({
+            docType: 'tor',
+            fileName: body.torUpload.fileName,
+            mimeType: body.torUpload.mimeType,
+            base64Content: body.torUpload.base64Content,
+            uploadedBy: user,
+            notes: body.torUpload.notes,
+          });
+          nextAttachments.unshift(att);
+        } catch (err) {
+          res.status(400).json({
+            error: err instanceof Error ? err.message : 'Gagal menyimpan dokumen TOR tambahan.',
+          });
+          return;
+        }
+      }
+
+      // If linked to an existing RAB project, keep live estimatedValue authoritative
+      let effectiveEstimatedValue = validated.estimatedValue;
+      const linkedProjId = existing.wonConvertedProjectId || existing.linkedRabProjectId;
+      if (linkedProjId) {
+        const linkedProj = dbState.projects.find((p) => p.id === linkedProjId);
+        if (linkedProj) {
+          const liveTotal = computeProjectSummary(
+            linkedProj,
+            dbState.unitPrices,
+            dbState.ahspRecipes,
+            'id',
+          ).grandTotalBudget;
+          if (liveTotal > 0) {
+            effectiveEstimatedValue = Math.round(liveTotal);
+          }
+        }
+      }
+
+      const updated = pipelineStore.update(
+        id,
+        {
+          ...validated,
+          estimatedValue: effectiveEstimatedValue,
+          torAttachments: nextAttachments,
+        },
+        user,
+        {
+          historyNote: sanitizeText(body.historyNote, 250, {
+            fieldLabel: 'Catatan Riwayat Status',
+            rejectAngleBrackets: true,
+          }) || undefined,
+        },
+      );
+
+      const changes: AuditChangeDetail[] = [];
+      if (existing.stage !== updated.stage) {
+        changes.push({
+          field: 'Tahap Pipeline',
+          before: existing.stage,
+          after: updated.stage,
+        });
+      }
+      if (existing.estimatedValue !== updated.estimatedValue) {
+        changes.push({
+          field: 'Estimasi Nilai Kontrak',
+          before: fmtRp(existing.estimatedValue),
+          after: fmtRp(updated.estimatedValue),
+        });
+      }
+      if (existing.winProbability !== updated.winProbability) {
+        changes.push({
+          field: 'Probabilitas Menang',
+          before: `${existing.winProbability}%`,
+          after: `${updated.winProbability}%`,
+        });
+      }
+      if (existing.targetClosingDate !== updated.targetClosingDate) {
+        changes.push({
+          field: 'Target Closing',
+          before: existing.targetClosingDate,
+          after: updated.targetClosingDate,
+        });
+      }
+      if (changes.length === 0) {
+        changes.push({
+          field: 'Pembaruan Data Prospek',
+          after: `${updated.clientName} · ${updated.picName}`,
+        });
+      }
+
+      auditStore.record({
+        user,
+        req,
+        category: 'pipeline',
+        action:
+          existing.stage !== updated.stage
+            ? `Mengubah Tahap Pipeline (${updated.prospectCode}: ${existing.stage} → ${updated.stage})`
+            : `Memperbarui Prospek Pipeline (${updated.prospectCode})`,
+        targetName: `${updated.prospectCode} — ${updated.projectName}`,
+        changes,
+      });
+
+      res.json({ deal: updated });
+    },
+  );
+
+  app.post(
+    '/api/pipeline/:id/attachments',
+    requireRole(
+      ['Administrator', 'Estimator'],
+      'Hanya Administrator atau Estimator yang berwenang mengunggah dokumen tender/TOR.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { id } = req.params;
+      const existing = pipelineStore.getById(id);
+      if (!existing) {
+        res.status(404).json({ error: 'Entri prospek pipeline tidak ditemukan.' });
+        return;
+      }
+      const { fileName, mimeType, base64Content, notes } = (req.body || {}) as {
+        fileName?: string;
+        mimeType?: string;
+        base64Content?: string;
+        notes?: string;
+      };
+      if (!fileName || !base64Content) {
+        res.status(400).json({ error: 'Berkas dokumen tender/TOR wajib dipilih untuk diunggah.' });
+        return;
+      }
+
+      let attachment: PipelineAttachment;
+      try {
+        attachment = pipelineStore.saveAttachmentFile({
+          docType: 'tor',
+          fileName,
+          mimeType,
+          base64Content,
+          uploadedBy: user,
+          notes: notes
+            ? sanitizeText(notes, 200, { fieldLabel: 'Catatan Lampiran', rejectAngleBrackets: true })
+            : undefined,
+        });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Gagal menyimpan dokumen tender/TOR.',
+        });
+        return;
+      }
+
+      const updated = pipelineStore.addTorAttachment(id, attachment, user);
+      auditStore.record({
+        user,
+        req,
+        category: 'pipeline',
+        action: `Mengunggah Dokumen TOR Pipeline (${updated.prospectCode})`,
+        targetName: `${updated.prospectCode} — ${attachment.fileName}`,
+        changes: [
+          {
+            field: 'Lampiran TOR / Tender',
+            after: `${attachment.fileName} (${Math.max(1, Math.round(attachment.sizeBytes / 1024))} KB)`,
+          },
+        ],
+      });
+      res.status(201).json({ deal: updated, attachment });
+    },
+  );
+
+  app.get('/api/pipeline/:id/attachments/:storedFileName', (req, res) => {
+    const user = getReqUser(req);
+    const { id, storedFileName } = req.params;
+    const deal = pipelineStore.getById(id);
+    if (!deal) {
+      res.status(404).json({ error: 'Entri prospek pipeline tidak ditemukan.' });
+      return;
+    }
+
+    // RBAC: Project Manager can only access documents of Won deals
+    if (user.role === 'Project Manager' && deal.stage !== 'won') {
+      res.status(403).json({
+        error: 'Akses ditolak: Project Manager hanya dapat melihat lampiran proyek berstatus Won.',
+      });
+      return;
+    }
+
+    const cleanParamName = path.basename(storedFileName);
+    const matchedTor = (deal.torAttachments || []).find(
+      (a) => a.storedFileName === cleanParamName,
+    );
+    const matchedSpk =
+      deal.spkAttachment?.storedFileName === cleanParamName ? deal.spkAttachment : undefined;
+    // Also check pending dual control request SPK attachment so Checker can preview prior to approval
+    const pendingDc =
+      !matchedSpk && deal.dualControlRequestId
+        ? dualControlStore.getById(deal.dualControlRequestId)
+        : undefined;
+    const pendingSpkPayload = pendingDc?.afterPayload as
+      | { spkAttachment?: PipelineAttachment }
+      | undefined;
+    const matchedPendingSpk =
+      pendingSpkPayload?.spkAttachment?.storedFileName === cleanParamName
+        ? pendingSpkPayload.spkAttachment
+        : undefined;
+
+    const attachment = matchedTor || matchedSpk || matchedPendingSpk;
+    if (!attachment) {
+      res.status(404).json({ error: 'Berkas lampiran pipeline tidak ditemukan.' });
+      return;
+    }
+
+    let filePath: string;
+    try {
+      filePath = pipelineStore.resolveAttachmentPath(attachment.storedFileName);
+    } catch {
+      res.status(400).json({ error: 'Jalur berkas lampiran tidak valid.' });
+      return;
+    }
+    if (!fs.existsSync(filePath)) {
+      res.status(404).json({ error: 'Berkas fisik lampiran tidak ditemukan di server.' });
+      return;
+    }
+
+    const buffer = fs.readFileSync(filePath);
+    const diskHash = crypto.createHash('sha256').update(buffer).digest('hex');
+    if (diskHash !== attachment.sha256) {
+      res.status(409).json({ error: 'Integritas checksum SHA-256 berkas lampiran tidak cocok.' });
+      return;
+    }
+
+    const disposition = req.query.inline === '1' ? 'inline' : 'attachment';
+    res.setHeader('Content-Type', attachment.mimeType || 'application/octet-stream');
+    res.setHeader(
+      'Content-Disposition',
+      `${disposition}; filename="${attachment.fileName.replace(/"/g, '')}"`,
+    );
+    res.setHeader('X-Document-SHA256', attachment.sha256);
+    res.send(buffer);
+  });
+
+  app.post(
+    '/api/pipeline/:id/create-rab-draft',
+    requireRole(
+      ['Administrator', 'Estimator'],
+      'Hanya Administrator atau Estimator yang berwenang membuat atau membuka Draf RAB Penawaran dari Pipeline.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { id } = req.params;
+      const deal = pipelineStore.getById(id);
+      if (!deal) {
+        res.status(404).json({ error: 'Entri prospek pipeline tidak ditemukan.' });
+        return;
+      }
+
+      const existingLinkedId = deal.wonConvertedProjectId || deal.linkedRabProjectId;
+      if (existingLinkedId) {
+        const existingProject = dbState.projects.find((p) => p.id === existingLinkedId);
+        if (existingProject) {
+          res.json({ deal, project: existingProject, dbState });
+          return;
+        }
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      const endDate =
+        deal.targetClosingDate && deal.targetClosingDate >= today
+          ? (() => {
+              const dt = new Date(deal.targetClosingDate);
+              dt.setDate(dt.getDate() + 90);
+              return dt.toISOString().slice(0, 10);
+            })()
+          : (() => {
+              const dt = new Date();
+              dt.setDate(dt.getDate() + 90);
+              return dt.toISOString().slice(0, 10);
+            })();
+
+      const projectId = `proj-draft-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const projectCode = `QUO-${deal.prospectCode.replace(/^PIP-/, '')}`;
+      const baseNetEstimate =
+        deal.estimatedValue > 0 ? Math.max(1, Math.round(deal.estimatedValue / 1.11)) : 0;
+
+      const draftProject: RabProject = syncProjectSCurveWithWbs(
+        {
+          id: projectId,
+          code: projectCode,
+          name: deal.projectName,
+          sector: deal.sector,
+          client: deal.clientName,
+          location: deal.location || 'Indonesia',
+          projectPicName: deal.picName,
+          regionalIndex: 1,
+          taxPercent: 11,
+          defaultOverheadPercent: 10,
+          status: 'Perencanaan',
+          startDate: today,
+          endDate,
+          divisions: [
+            {
+              id: `div-${Date.now()}-1`,
+              code: 'DIV-01',
+              name: 'Lingkup Pekerjaan Penawaran Awal',
+              items:
+                baseNetEstimate > 0
+                  ? [
+                      {
+                        id: `item-${Date.now()}-1`,
+                        code: 'QUO-001',
+                        description: `Penawaran Awal — ${deal.projectName}`,
+                        unit: 'ls',
+                        volume: 1,
+                        sourceType: 'custom',
+                        customUnitPrice: baseNetEstimate,
+                        categoryOverride: 'jasa',
+                        overheadPercent: 0,
+                        actualCost: 0,
+                        physicalProgress: 0,
+                        notes: `Draf otomatis dari Prospek ${deal.prospectCode}`,
+                      },
+                    ]
+                  : [],
+            },
+          ],
+          sCurve: [
+            { id: `p-${Date.now()}-1`, periodLabel: 'Bulan 1', plannedPercent: 25, earnedPercent: 0, actualCost: 0 },
+            { id: `p-${Date.now()}-2`, periodLabel: 'Bulan 2', plannedPercent: 60, earnedPercent: 0, actualCost: 0 },
+            { id: `p-${Date.now()}-3`, periodLabel: 'Bulan 3', plannedPercent: 100, earnedPercent: 0, actualCost: 0 },
+          ],
+          updatedAt: today,
+          documents: [],
+          revisions: [],
+          approvalStatus: 'pending_approval',
+          isPipelineDraft: true,
+          pipelineDealId: deal.id,
+        },
+        dbState.unitPrices,
+        dbState.ahspRecipes,
+      );
+
+      const withBaseline = appendProjectRevisionSnapshot(draftProject, {
+        user,
+        reason: `Inisiasi Draf RAB Penawaran dari Pipeline (${deal.prospectCode})`,
+        source: 'baseline',
+      }).updated;
+
+      dbState = {
+        ...dbState,
+        projects: [withBaseline, ...dbState.projects],
+      };
+      saveDb(dbState);
+
+      const computedTotal = computeProjectSummary(
+        withBaseline,
+        dbState.unitPrices,
+        dbState.ahspRecipes,
+        'id',
+      ).grandTotalBudget;
+      const updatedDeal = pipelineStore.linkDraftRab(
+        deal.id,
+        withBaseline.id,
+        computedTotal > 0 ? computedTotal : deal.estimatedValue,
+        user,
+        withBaseline.code,
+      );
+
+      auditStore.record({
+        user,
+        req,
+        category: 'pipeline',
+        action: `Membuat Draf RAB Penawaran (${withBaseline.code}) dari ${deal.prospectCode}`,
+        targetName: `${deal.prospectCode} — ${withBaseline.name}`,
+        changes: [
+          {
+            field: 'Draf RAB Tertaut',
+            after: `${withBaseline.code} (${fmtRp(computedTotal)})`,
+          },
+        ],
+      });
+
+      res.status(201).json({
+        deal: updatedDeal,
+        project: withBaseline,
+        dbState,
+      });
+    },
+  );
+
+  app.post(
+    '/api/pipeline/:id/convert-won',
+    requireRole(
+      ['Administrator', 'Estimator'],
+      'Hanya Administrator atau Estimator yang berwenang mengajukan Konversi Won Pipeline.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { id } = req.params;
+      const deal = pipelineStore.getById(id);
+      if (!deal) {
+        res.status(404).json({ error: 'Entri prospek pipeline tidak ditemukan.' });
+        return;
+      }
+      if (deal.stage === 'won') {
+        res.status(400).json({ error: 'Prospek ini sudah berstatus Won dan telah dikonversi.' });
+        return;
+      }
+      if (deal.approvalStatus === 'pending_approval') {
+        res.status(409).json({
+          error: 'Pengajuan Konversi Won untuk prospek ini sudah berada di antrean Dual Control.',
+        });
+        return;
+      }
+
+      const body = (req.body || {}) as {
+        spkUpload?: { fileName?: string; mimeType?: string; base64Content?: string };
+        contractStartDate?: string;
+        contractEndDate?: string;
+        conversionNote?: string;
+      };
+
+      if (!body.spkUpload?.fileName || !body.spkUpload?.base64Content) {
+        res.status(400).json({
+          error:
+            'Konversi ke status Won (Kontrak Diterima) wajib melampirkan berkas dokumen SPK / Kontrak.',
+        });
+        return;
+      }
+
+      let cleanNote: string | undefined;
+      try {
+        cleanNote = body.conversionNote
+          ? sanitizeText(body.conversionNote, 300, {
+              fieldLabel: 'Catatan Konversi Kontrak',
+              rejectAngleBrackets: true,
+            })
+          : undefined;
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Catatan konversi tidak valid.',
+        });
+        return;
+      }
+
+      const cleanStartDate =
+        typeof body.contractStartDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.contractStartDate)
+          ? body.contractStartDate
+          : undefined;
+      const cleanEndDate =
+        typeof body.contractEndDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.contractEndDate)
+          ? body.contractEndDate
+          : undefined;
+      if (cleanStartDate && cleanEndDate && cleanEndDate < cleanStartDate) {
+        res.status(400).json({ error: 'Tanggal selesai kontrak tidak boleh lebih awal dari tanggal mulai.' });
+        return;
+      }
+
+      let spkAttachment: PipelineAttachment;
+      try {
+        spkAttachment = pipelineStore.saveAttachmentFile({
+          docType: 'spk',
+          fileName: body.spkUpload.fileName,
+          mimeType: body.spkUpload.mimeType,
+          base64Content: body.spkUpload.base64Content,
+          uploadedBy: user,
+          notes: cleanNote,
+        });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Gagal menyimpan berkas SPK / Kontrak.',
+        });
+        return;
+      }
+
+      const linkedProj = deal.linkedRabProjectId
+        ? dbState.projects.find((p) => p.id === deal.linkedRabProjectId)
+        : undefined;
+      const liveValue = linkedProj
+        ? computeProjectSummary(linkedProj, dbState.unitPrices, dbState.ahspRecipes, 'id')
+            .grandTotalBudget
+        : deal.estimatedValue;
+
+      const reqId = nextDualControlId();
+      const changesSummary: AuditChangeDetail[] = [
+        {
+          field: 'Tahap Pipeline',
+          before: deal.stage,
+          after: 'won (Kontrak Diterima · Aktivasi Proyek)',
+        },
+        {
+          field: 'Klien & Paket Pekerjaan',
+          after: `${deal.clientName} — ${deal.projectName}`,
+        },
+        {
+          field: 'Nilai Kontrak & Draf RAB',
+          after: `${fmtRp(liveValue || deal.estimatedValue)}${linkedProj ? ` · Draf RAB ${linkedProj.code} (${linkedProj.revisions?.length || 0} revisi)` : ' · Buat Proyek RAB Baru'}`,
+        },
+        {
+          field: 'Dokumen Wajib SPK / Kontrak',
+          after: `${spkAttachment.fileName} (${Math.max(1, Math.round(spkAttachment.sizeBytes / 1024))} KB)`,
+        },
+        ...(cleanNote ? [{ field: 'Catatan Maker', after: cleanNote }] : []),
+      ];
+
+      const dcReq = dualControlStore.enqueue({
+        id: reqId,
+        module: 'pipeline_won',
+        actionType: 'update',
+        targetId: deal.id,
+        targetLabel: `${deal.prospectCode} — ${deal.projectName}`,
+        maker: user,
+        beforeSnapshot: deal,
+        afterPayload: {
+          dealId: deal.id,
+          linkedRabProjectId: deal.linkedRabProjectId,
+          spkAttachment,
+          contractStartDate: cleanStartDate,
+          contractEndDate: cleanEndDate,
+          conversionNote: cleanNote,
+        },
+        changesSummary,
+      });
+
+      const updatedDeal = pipelineStore.markPendingWonApproval(deal.id, dcReq.id, user, cleanNote);
+
+      auditStore.record({
+        user,
+        req,
+        category: 'dual_control',
+        action: `Mengajukan Konversi Won & SPK Pipeline (${deal.prospectCode} · Pending Approval)`,
+        targetName: `${deal.prospectCode} — ${deal.projectName}`,
+        dualControlRequestId: dcReq.id,
+        makerUsername: user.username,
+        makerFullName: user.fullName,
+        makerSubmittedAt: dcReq.createdAt,
+        changes: changesSummary,
+      });
+
+      res.status(202).json({
+        pendingApproval: true,
+        message:
+          'Pengajuan Konversi Won + dokumen SPK dikirim ke antrean persetujuan Dual Control (Maker-Checker). Proyek akan aktif otomatis setelah disetujui Checker.',
+        deal: updatedDeal,
+        request: dcReq,
+      });
+    },
+  );
+
+  app.delete(
+    '/api/pipeline/:id',
+    requireRole(
+      ['Administrator', 'Estimator'],
+      'Hanya Administrator atau Estimator yang berwenang menghapus entri pipeline.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { id } = req.params;
+      const existing = pipelineStore.getById(id);
+      if (!existing) {
+        res.status(404).json({ error: 'Entri prospek pipeline tidak ditemukan.' });
+        return;
+      }
+      if (existing.stage === 'won') {
+        res.status(400).json({
+          error: 'Prospek berstatus Won yang sudah dikonversi menjadi kontrak aktif tidak dapat dihapus.',
+        });
+        return;
+      }
+      if (existing.approvalStatus === 'pending_approval') {
+        res.status(409).json({
+          error: 'Prospek sedang menunggu keputusan Dual Control dan tidak dapat dihapus.',
+        });
+        return;
+      }
+
+      const deleted = pipelineStore.delete(id);
+      if (deleted.linkedRabProjectId) {
+        const draftProj = dbState.projects.find((p) => p.id === deleted.linkedRabProjectId);
+        if (draftProj?.isPipelineDraft) {
+          dbState = {
+            ...dbState,
+            projects: dbState.projects.filter((p) => p.id !== draftProj.id),
+          };
+          saveDb(dbState);
+        }
+      }
+
+      auditStore.record({
+        user,
+        req,
+        category: 'pipeline',
+        action: `Menghapus Prospek Pipeline (${deleted.prospectCode})`,
+        targetName: `${deleted.prospectCode} — ${deleted.projectName}`,
+        changes: [
+          {
+            field: 'Prospek Dihapus',
+            before: `${deleted.clientName} (${fmtRp(deleted.estimatedValue)})`,
+          },
+        ],
+      });
+
+      res.json({ deleted: id, dbState });
+    },
+  );
+
+  // MANAJEMEN KEPEGAWAIAN & SDM (PERSONNEL & PAYROLL HUB)
+  app.get('/api/hr/employees', (req, res) => {
+    const user = getReqUser(req);
+    const canManageHr = user.role === 'Administrator' || user.role === 'HR';
+    res.json({
+      employees: hrStore.listEmployees(user.role),
+      nextEmployeeCode: canManageHr ? hrStore.nextEmployeeCode() : undefined,
+      canManageHr,
+      canViewSalary: canManageHr,
+    });
+  });
+
+  app.post(
+    '/api/hr/employees',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Hanya Administrator atau HR yang berwenang menambah data pegawai.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      let validated: ReturnType<typeof validateHrEmployeeInput>;
+      try {
+        validated = validateHrEmployeeInput(req.body);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Data pegawai tidak valid.',
+        });
+        return;
+      }
+
+      try {
+        const created = hrStore.createEmployee(validated);
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Menambah Data Pegawai (${created.employeeCode})`,
+          targetName: `${created.employeeCode} — ${created.fullName}`,
+          changes: [
+            {
+              field: 'Jabatan & Departemen',
+              after: `${created.position} · ${created.department}`,
+            },
+            {
+              field: 'Status Kepegawaian & Tanggal Bergabung',
+              after: `${created.employmentStatus} · Mulai ${created.joinDate}`,
+            },
+            {
+              field: 'Alokasi Proyek',
+              after: `${created.assignedProjectIds.length} proyek tertaut`,
+            },
+          ],
+        });
+        res.status(201).json({
+          employee: created,
+          nextEmployeeCode: hrStore.nextEmployeeCode(),
+        });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Gagal menyimpan data pegawai baru.',
+        });
+      }
+    },
+  );
+
+  app.put(
+    '/api/hr/employees/:id',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Hanya Administrator atau HR yang berwenang mengubah data pegawai.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      let validated: ReturnType<typeof validateHrEmployeeInput>;
+      try {
+        validated = validateHrEmployeeInput(req.body);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Pembaruan data pegawai tidak valid.',
+        });
+        return;
+      }
+
+      try {
+        const { before, after } = hrStore.updateEmployee(req.params.id, validated);
+        const changes: AuditChangeDetail[] = [];
+        if (before.position !== after.position) {
+          changes.push({ field: 'Jabatan', before: before.position, after: after.position });
+        }
+        if (before.department !== after.department) {
+          changes.push({ field: 'Departemen', before: before.department, after: after.department });
+        }
+        if (before.employmentStatus !== after.employmentStatus) {
+          changes.push({
+            field: 'Status Kepegawaian',
+            before: before.employmentStatus,
+            after: after.employmentStatus,
+          });
+        }
+        if (before.assignedProjectIds.join(',') !== after.assignedProjectIds.join(',')) {
+          changes.push({
+            field: 'Alokasi Proyek',
+            before: `${before.assignedProjectIds.length} proyek`,
+            after: `${after.assignedProjectIds.length} proyek`,
+          });
+        }
+        if (JSON.stringify(before.salary) !== JSON.stringify(after.salary)) {
+          changes.push({
+            field: 'Struktur Kompensasi Privat',
+            after: 'Diperbarui (Tersandi RBAC HR)',
+          });
+        }
+        if (changes.length === 0) {
+          changes.push({
+            field: 'Pembaruan Profil Pegawai',
+            after: `${after.employeeCode} — ${after.fullName}`,
+          });
+        }
+
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Memperbarui Data Pegawai (${after.employeeCode})`,
+          targetName: `${after.employeeCode} — ${after.fullName}`,
+          changes,
+        });
+        res.json({ employee: after });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal memperbarui data pegawai.';
+        res.status(message.includes('tidak ditemukan') ? 404 : 400).json({ error: message });
+      }
+    },
+  );
+
+  app.delete(
+    '/api/hr/employees/:id',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Hanya Administrator atau HR yang berwenang menghapus data pegawai.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const deleted = hrStore.deleteEmployee(req.params.id);
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Menghapus Data Pegawai (${deleted.employeeCode})`,
+          targetName: `${deleted.employeeCode} — ${deleted.fullName}`,
+          changes: [
+            {
+              field: 'Pegawai Dihapus',
+              before: `${deleted.fullName} · ${deleted.position} (${deleted.department})`,
+            },
+          ],
+        });
+        res.json({ deleted: deleted.id });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal menghapus data pegawai.';
+        res.status(message.includes('tidak ditemukan') ? 404 : 400).json({ error: message });
+      }
+    },
+  );
+
+  app.post(
+    '/api/hr/employees/:id/cv',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Hanya Administrator atau HR yang berwenang mengunggah riwayat CV pegawai.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const { fileName, mimeType, base64Content } = (req.body || {}) as {
+        fileName?: string;
+        mimeType?: string;
+        base64Content?: string;
+      };
+      if (!fileName || !base64Content) {
+        res.status(400).json({ error: 'Berkas CV wajib dipilih untuk diunggah.' });
+        return;
+      }
+      try {
+        const result = hrStore.saveCvFile({
+          employeeId: req.params.id,
+          fileName,
+          mimeType,
+          base64Content,
+          uploadedBy: user,
+        });
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Mengunggah Berkas CV (${result.employee.employeeCode})`,
+          targetName: `${result.employee.employeeCode} — ${result.employee.fullName}`,
+          changes: [
+            {
+              field: 'Riwayat CV',
+              after: `${result.cvAttachment.fileName} (${Math.max(1, Math.round(result.cvAttachment.sizeBytes / 1024))} KB)`,
+            },
+          ],
+        });
+        res.json(result);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal menyimpan berkas CV.';
+        res.status(message.includes('tidak ditemukan') ? 404 : 400).json({ error: message });
+      }
+    },
+  );
+
+  app.delete(
+    '/api/hr/employees/:id/cv',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Hanya Administrator atau HR yang berwenang menghapus lampiran CV pegawai.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const updated = hrStore.deleteEmployeeCv(req.params.id);
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Menghapus Lampiran CV (${updated.employeeCode})`,
+          targetName: `${updated.employeeCode} — ${updated.fullName}`,
+          changes: [{ field: 'Riwayat CV', after: 'Lampiran dihapus' }],
+        });
+        res.json({ employee: updated });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal menghapus lampiran CV.';
+        res.status(message.includes('tidak ditemukan') ? 404 : 400).json({ error: message });
+      }
+    },
+  );
+
+  app.get('/api/hr/employees/:id/cv/download', (req, res) => {
+    const emp = hrStore.getRawEmployeeById(req.params.id);
+    if (!emp || !emp.cvAttachment) {
+      res.status(404).json({ error: 'Berkas CV pegawai tidak ditemukan.' });
+      return;
+    }
+    const cv = emp.cvAttachment;
+    let targetPath: string;
+    try {
+      targetPath = hrStore.resolveCvPath(cv.storedFileName);
+    } catch {
+      res.status(400).json({ error: 'Jalur berkas CV tidak valid.' });
+      return;
+    }
+    if (!fs.existsSync(targetPath)) {
+      res.status(404).json({ error: 'Berkas fisik CV tidak ditemukan di server.' });
+      return;
+    }
+    const buffer = fs.readFileSync(targetPath);
+    const diskHash = crypto.createHash('sha256').update(buffer).digest('hex');
+    if (diskHash !== cv.sha256) {
+      res.status(409).json({ error: 'Integritas checksum SHA-256 berkas CV tidak cocok.' });
+      return;
+    }
+    const disposition = req.query.inline === '1' ? 'inline' : 'attachment';
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Type', cv.mimeType || 'application/octet-stream');
+    res.setHeader(
+      'Content-Disposition',
+      `${disposition}; filename="${cv.fileName.replace(/"/g, '')}"`,
+    );
+    res.setHeader('X-Document-SHA256', cv.sha256);
+    res.send(buffer);
+  });
+
+  // PAYROLL & COA INTEGRATION (STRICTLY ADMINISTRATOR & HR)
+  app.get(
+    '/api/hr/payroll',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Akses ditolak: komponen gaji dan penggajian (Payroll) hanya dapat diakses oleh Administrator dan HR.',
+    ),
+    (_req, res) => {
+      const coaList = accountingStore.getState().chartOfAccounts || [];
+      const pickCoa = (code: string, fallbackName: string) => {
+        const found = coaList.find((a) => a.code === code);
+        return {
+          code,
+          name: found?.name || fallbackName,
+        };
+      };
+      res.json({
+        payrollRuns: hrStore.listPayrollRuns(),
+        coaAccountsPreview: {
+          debitOffice: pickCoa('6-1001', 'Beban Gaji & Tunjangan Staf Kantor'),
+          debitProject: pickCoa('5-1002', 'HPP Proyek — Biaya Langsung & Subkontraktor'),
+          creditCash: pickCoa('1-1001', 'Kas & Bank Operasional Terpadu'),
+          creditTax: pickCoa('2-1102', 'Utang PPh Pasal 21'),
+          creditAccrued: pickCoa('2-1201', 'Beban Masih Harus Dibayar (Accrued Expenses)'),
+        },
+      });
+    },
+  );
+
+  app.post(
+    '/api/hr/payroll',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Akses ditolak: hanya Administrator atau HR yang berwenang menyusun daftar penggajian.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      let validated: ReturnType<typeof validateHrPayrollRunInput>;
+      try {
+        validated = validateHrPayrollRunInput(req.body);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Data penggajian tidak valid.',
+        });
+        return;
+      }
+
+      try {
+        const created = hrStore.createPayrollRun(validated, user);
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Menyusun Draf Payroll (${created.payrollNo})`,
+          targetName: `${created.payrollNo} — ${created.periodLabel}`,
+          changes: [
+            {
+              field: 'Periode & Jumlah Pegawai',
+              after: `${created.periodLabel} · ${created.items.length} pegawai · Tanggal Bayar ${created.payDate}`,
+            },
+          ],
+        });
+        res.status(201).json({ payrollRun: created });
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Gagal membuat draf penggajian.',
+        });
+      }
+    },
+  );
+
+  app.put(
+    '/api/hr/payroll/:id',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Akses ditolak: hanya Administrator atau HR yang berwenang memperbarui daftar penggajian.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      let validated: ReturnType<typeof validateHrPayrollRunInput>;
+      try {
+        validated = validateHrPayrollRunInput(req.body);
+      } catch (err) {
+        res.status(400).json({
+          error: err instanceof Error ? err.message : 'Pembaruan data penggajian tidak valid.',
+        });
+        return;
+      }
+
+      try {
+        const updated = hrStore.updatePayrollRun(req.params.id, validated);
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Memperbarui Draf Payroll (${updated.payrollNo})`,
+          targetName: `${updated.payrollNo} — ${updated.periodLabel}`,
+          changes: [
+            {
+              field: 'Periode Penggajian',
+              after: `${updated.periodLabel} · ${updated.items.length} pegawai`,
+            },
+          ],
+        });
+        res.json({ payrollRun: updated });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal memperbarui draf penggajian.';
+        res.status(message.includes('tidak ditemukan') ? 404 : 400).json({ error: message });
+      }
+    },
+  );
+
+  app.delete(
+    '/api/hr/payroll/:id',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Akses ditolak: hanya Administrator atau HR yang berwenang menghapus draf penggajian.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      try {
+        const deleted = hrStore.deletePayrollRun(req.params.id);
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Menghapus Draf Payroll (${deleted.payrollNo})`,
+          targetName: `${deleted.payrollNo} — ${deleted.periodLabel}`,
+          changes: [
+            {
+              field: 'Draf Payroll Dihapus',
+              before: `${deleted.payrollNo} (${deleted.periodLabel})`,
+            },
+          ],
+        });
+        res.json({ deleted: deleted.id });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Gagal menghapus draf penggajian.';
+        res.status(message.includes('tidak ditemukan') ? 404 : 400).json({ error: message });
+      }
+    },
+  );
+
+  app.post(
+    '/api/hr/payroll/:id/post-to-coa',
+    requireRole(
+      ['Administrator', 'HR'],
+      'Akses ditolak: hanya Administrator atau HR yang berwenang memposting penggajian ke Buku Besar COA.',
+    ),
+    (req, res) => {
+      const user = getReqUser(req);
+      const run = hrStore.getPayrollRunById(req.params.id);
+      if (!run) {
+        res.status(404).json({ error: 'Data periode penggajian tidak ditemukan.' });
+        return;
+      }
+      if (run.status === 'posted') {
+        res.status(409).json({
+          error: `Payroll ${run.payrollNo} sudah diposting ke Buku Besar COA (${run.journalNo || '-'}).`,
+        });
+        return;
+      }
+
+      const coaAccounts = accountingStore.getState().chartOfAccounts || [];
+      const resolveCoa = (code: string, fallbackName: string) => {
+        const found = coaAccounts.find((a) => a.code === code);
+        return {
+          accountId: found?.id || `coa-${code}`,
+          accountCode: code,
+          accountName: found?.name || fallbackName,
+        };
+      };
+
+      const lines: GeneralJournalLine[] = [];
+      let lineSeq = 1;
+
+      if (run.totalBaseSalary > 0) {
+        const acc = resolveCoa(
+          run.coaDebitOfficeAccountCode || '6-1001',
+          'Beban Gaji & Tunjangan Staf Kantor',
+        );
+        lines.push({
+          id: `gjl-pay-${Date.now()}-${lineSeq++}`,
+          ...acc,
+          memo: `Beban gaji pokok ${run.periodLabel} (${run.items.length} pegawai)`,
+          debit: run.totalBaseSalary,
+          credit: 0,
+        });
+      }
+      if (run.totalProjectAllowance > 0) {
+        const acc = resolveCoa(
+          run.coaDebitProjectAccountCode || '5-1002',
+          'HPP Proyek — Biaya Langsung & Subkontraktor',
+        );
+        lines.push({
+          id: `gjl-pay-${Date.now()}-${lineSeq++}`,
+          ...acc,
+          memo: `Tunjangan proyek personel ${run.periodLabel}`,
+          debit: run.totalProjectAllowance,
+          credit: 0,
+        });
+      }
+      if (run.totalNetPay > 0) {
+        const acc = resolveCoa(
+          run.coaCreditCashAccountCode || '1-1001',
+          'Kas & Bank Operasional Terpadu',
+        );
+        lines.push({
+          id: `gjl-pay-${Date.now()}-${lineSeq++}`,
+          ...acc,
+          memo: `Pembayaran gaji bersih (Take-Home Pay) ${run.periodLabel}`,
+          debit: 0,
+          credit: run.totalNetPay,
+        });
+      }
+      if (run.totalPph21 > 0) {
+        const acc = resolveCoa(
+          run.coaCreditTaxAccountCode || '2-1102',
+          'Utang PPh Pasal 21',
+        );
+        lines.push({
+          id: `gjl-pay-${Date.now()}-${lineSeq++}`,
+          ...acc,
+          memo: `Pemotongan PPh Pasal 21 payroll ${run.periodLabel}`,
+          debit: 0,
+          credit: run.totalPph21,
+        });
+      }
+      if (run.totalOtherDeductions > 0) {
+        const acc = resolveCoa(
+          run.coaCreditAccruedAccountCode || '2-1201',
+          'Beban Masih Harus Dibayar (Accrued Expenses)',
+        );
+        lines.push({
+          id: `gjl-pay-${Date.now()}-${lineSeq++}`,
+          ...acc,
+          memo: `Akrual BPJS Kesehatan, Ketenagakerjaan & potongan lain ${run.periodLabel}`,
+          debit: 0,
+          credit: run.totalOtherDeductions,
+        });
+      }
+
+      if (lines.length < 2) {
+        res.status(400).json({
+          error: 'Payroll tidak memiliki minimal 2 baris Debit/Kredit seimbang untuk diposting ke COA.',
+        });
+        return;
+      }
+
+      const existingJournals = accountingStore.getState().journalEntries || [];
+      let journalNo = `JU-${run.payrollNo}`;
+      if (existingJournals.some((j) => j.journalNo.toLowerCase() === journalNo.toLowerCase())) {
+        journalNo = `JU-${run.payrollNo}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+      }
+
+      const distinctProjects = Array.from(
+        new Set(run.items.map((it) => it.primaryProjectId).filter((pid): pid is string => Boolean(pid))),
+      );
+
+      try {
+        const { journal } = accountingStore.addJournalEntry(
+          {
+            journalNo,
+            date: run.payDate,
+            description: `Posting Payroll ${run.periodLabel} (${run.payrollNo}) — ${run.items.length} Pegawai`,
+            referenceNo: run.payrollNo,
+            ...(distinctProjects.length === 1 ? { projectId: distinctProjects[0] } : {}),
+            entryType: 'payroll',
+            status: 'posted',
+            vatType: 'none',
+            vatAmount: 0,
+            pphType: run.totalPph21 > 0 ? 'pph_21' : 'none',
+            pphAmount: run.totalPph21,
+            taxDeductibility: 'deductible',
+            lines,
+            totalDebit: run.totalGrossPay,
+            totalCredit: run.totalGrossPay,
+          },
+          user.username,
+        );
+
+        const postedRun = hrStore.markPayrollRunPosted(
+          run.id,
+          journal.id,
+          journal.journalNo,
+          user,
+        );
+        loanLedger.recalculateWithAccounting(accountingStore.getState());
+
+        auditStore.record({
+          user,
+          req,
+          category: 'hr',
+          action: `Memposting Payroll ke Buku Besar COA (${run.payrollNo} → ${journal.journalNo})`,
+          targetName: `${run.payrollNo} — ${run.periodLabel}`,
+          changes: [
+            {
+              field: 'Jurnal Akuntansi COA',
+              after: `${journal.journalNo} · Status Posted · ${lines.length} baris jurnal seimbang`,
+            },
+            {
+              field: 'Akun Terhubung',
+              after: `${run.coaDebitOfficeAccountCode}, ${run.coaDebitProjectAccountCode} → ${run.coaCreditCashAccountCode}, ${run.coaCreditTaxAccountCode}, ${run.coaCreditAccruedAccountCode}`,
+            },
+          ],
+        });
+
+        res.json({
+          payrollRun: postedRun,
+          journalEntry: journal,
+        });
+      } catch (err) {
+        res.status(400).json({
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Gagal memposting jurnal penggajian ke Buku Besar COA.',
+        });
+      }
+    },
+  );
+
+  app.get('/api/integrations/supabase/status', requireAuth, (_req, res) => {
+    res.json(getSupabaseSyncStatus());
+  });
+
+  app.post('/api/integrations/supabase/pull', requireAuth, async (_req, res) => {
+    try {
+      const pullResult = await pullStoresFromSupabase();
+      if (pullResult.configured && pullResult.hydratedKeys.length > 0) {
+        dbState = ensureDb();
+        accountingStore.reloadFromDisk();
+        pipelineStore.reloadFromDisk();
+        hrStore.reloadFromDisk();
+        dualControlStore.reloadFromDisk();
+        loanLedger.reloadFromDisk();
+        auditStore.reloadFromDisk();
+        loanLedger.recalculateWithAccounting(accountingStore.getState());
+      }
+      res.json({
+        ...pullResult.status,
+        hydratedKeys: pullResult.hydratedKeys,
+        pulledAt: pullResult.pulledAt,
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Gagal menarik pembaruan state dari Supabase.',
+      });
+    }
+  });
+
+  app.post(
+    '/api/integrations/supabase/sync',
+    requireAuth,
+    requireRole(
+      ['Administrator'],
+      'Hanya Administrator yang berwenang memicu sinkronisasi manual Supabase.',
+    ),
+    async (_req, res) => {
+      const result = await pushAllStoresToSupabase({ onlyMissing: false });
+      res.json({
+        ...getSupabaseSyncStatus(),
+        pushedKeys: result.pushedKeys,
+        skippedKeys: result.skippedKeys,
+      });
     },
   );
 

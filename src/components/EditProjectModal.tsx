@@ -128,8 +128,8 @@ export function EditProjectModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h3 className="text-base font-semibold text-slate-900">{ep.title}</h3>
             <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{ep.subtitle}</p>
@@ -144,7 +144,7 @@ export function EditProjectModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto scroll-thin p-5 text-xs">
           {error && (
             <div
               role="alert"
@@ -156,7 +156,7 @@ export function EditProjectModal({
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.codeLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.codeLabel}</label>
               <input
                 type="text"
                 required
@@ -166,7 +166,7 @@ export function EditProjectModal({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.nameLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.nameLabel}</label>
               <input
                 type="text"
                 required
@@ -179,7 +179,7 @@ export function EditProjectModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.sectorLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.sectorLabel}</label>
               <select
                 value={sector}
                 onChange={(e) => setSector(e.target.value as ProjectSector)}
@@ -193,7 +193,7 @@ export function EditProjectModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.subTypeLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.subTypeLabel}</label>
               <input
                 type="text"
                 value={subType}
@@ -206,7 +206,7 @@ export function EditProjectModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.clientLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.clientLabel}</label>
               <input
                 type="text"
                 value={client}
@@ -215,7 +215,7 @@ export function EditProjectModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.locationLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.locationLabel}</label>
               <input
                 type="text"
                 value={location}
@@ -245,7 +245,7 @@ export function EditProjectModal({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{ep.picProjLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.picProjLabel}</label>
                 <input
                   type="text"
                   value={projectPicName}
@@ -255,7 +255,7 @@ export function EditProjectModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{ep.picFieldLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.picFieldLabel}</label>
                 <input
                   type="text"
                   value={fieldPicName}
@@ -267,7 +267,7 @@ export function EditProjectModal({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{ep.officePhoneLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.officePhoneLabel}</label>
                 <input
                   type="tel"
                   value={officePhone}
@@ -277,7 +277,7 @@ export function EditProjectModal({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{ep.mobilePhoneLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.mobilePhoneLabel}</label>
                 <input
                   type="tel"
                   value={mobilePhone}
@@ -288,7 +288,7 @@ export function EditProjectModal({
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.officeAddressLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.officeAddressLabel}</label>
               <input
                 type="text"
                 value={officeAddress}
@@ -299,9 +299,9 @@ export function EditProjectModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.ikwLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.ikwLabel}</label>
               <input
                 type="number"
                 min={0.5}
@@ -313,7 +313,7 @@ export function EditProjectModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.taxLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.taxLabel}</label>
               <input
                 type="number"
                 min={0}
@@ -325,7 +325,7 @@ export function EditProjectModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.overheadLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.overheadLabel}</label>
               <input
                 type="number"
                 min={0}
@@ -337,7 +337,7 @@ export function EditProjectModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.statusLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.statusLabel}</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
@@ -351,9 +351,9 @@ export function EditProjectModal({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.startDateLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.startDateLabel}</label>
               <input
                 type="date"
                 value={startDate}
@@ -362,7 +362,7 @@ export function EditProjectModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{ep.endDateLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{ep.endDateLabel}</label>
               <input
                 type="date"
                 value={endDate}
@@ -373,7 +373,7 @@ export function EditProjectModal({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {canDuplicate && (
                 <button
                   type="button"
@@ -418,7 +418,7 @@ export function EditProjectModal({
               )}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={onClose}

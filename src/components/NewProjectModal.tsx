@@ -532,8 +532,8 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+      <div className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
           <div>
             <h3 className="text-base font-semibold text-slate-900">{np.title}</h3>
             <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{np.subtitle}</p>
@@ -548,7 +548,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto scroll-thin p-5 text-xs">
           {error && (
             <div
               role="alert"
@@ -600,7 +600,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.codeLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.codeLabel}</label>
               <input
                 type="text"
                 required
@@ -610,7 +610,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.nameLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.nameLabel}</label>
               <input
                 type="text"
                 required
@@ -624,7 +624,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.subTypeLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.subTypeLabel}</label>
               <input
                 type="text"
                 value={subType}
@@ -634,7 +634,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.clientLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.clientLabel}</label>
               <input
                 type="text"
                 value={client}
@@ -644,7 +644,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.locationLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.locationLabel}</label>
               <input
                 type="text"
                 value={location}
@@ -658,7 +658,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
             <div className="font-semibold text-slate-800">{np.picBoxTitle}</div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{np.picProjLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.picProjLabel}</label>
                 <input
                   type="text"
                   value={projectPicName}
@@ -668,7 +668,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{np.picFieldLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.picFieldLabel}</label>
                 <input
                   type="text"
                   value={fieldPicName}
@@ -680,7 +680,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{np.officePhoneLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.officePhoneLabel}</label>
                 <input
                   type="tel"
                   value={officePhone}
@@ -690,7 +690,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{np.mobilePhoneLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.mobilePhoneLabel}</label>
                 <input
                   type="tel"
                   value={mobilePhone}
@@ -701,7 +701,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
               </div>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.officeAddressLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.officeAddressLabel}</label>
               <input
                 type="text"
                 value={officeAddress}
@@ -712,9 +712,9 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.ikwLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.ikwLabel}</label>
               <input
                 type="number"
                 min={0.5}
@@ -726,7 +726,7 @@ export function NewProjectModal({ onClose, onCreateProject }: NewProjectModalPro
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-700">{np.taxLabel}</label>
+              <label className="mb-1.5 block text-xs font-medium text-slate-700">{np.taxLabel}</label>
               <input
                 type="number"
                 min={0}

@@ -424,7 +424,7 @@ export function ImportDocumentModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-5">
       <div className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700">
               <FileSpreadsheet className="h-5 w-5" />
@@ -446,7 +446,7 @@ export function ImportDocumentModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto p-5">
+        <div className="flex-1 space-y-5 overflow-y-auto scroll-thin p-5">
           {/* Upload & Sample Template Bar */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
             <div
@@ -681,7 +681,7 @@ export function ImportDocumentModal({
                   {applyMode === 'new_project' && (
                     <>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700">
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700">
                           {idoc.projNameLabel}
                         </label>
                         <input
@@ -695,7 +695,7 @@ export function ImportDocumentModal({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700">
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700">
                           {idoc.projCodeLabel}
                         </label>
                         <input
@@ -708,7 +708,7 @@ export function ImportDocumentModal({
                         />
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700">
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700">
                           {idoc.projSectorLabel}
                         </label>
                         <select
@@ -724,7 +724,7 @@ export function ImportDocumentModal({
                         </select>
                       </div>
                       <div>
-                        <label className="mb-1 block text-xs font-medium text-slate-700">
+                        <label className="mb-1.5 block text-xs font-medium text-slate-700">
                           {idoc.taxLabel}
                         </label>
                         <input
@@ -746,7 +746,7 @@ export function ImportDocumentModal({
                   )}
 
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {idoc.clientLabel}
                     </label>
                     <input
@@ -760,7 +760,7 @@ export function ImportDocumentModal({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {idoc.locationLabel}
                     </label>
                     <input
@@ -774,7 +774,7 @@ export function ImportDocumentModal({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {idoc.picProjLabel}
                     </label>
                     <input
@@ -788,7 +788,7 @@ export function ImportDocumentModal({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {idoc.picFieldLabel}
                     </label>
                     <input
@@ -802,7 +802,7 @@ export function ImportDocumentModal({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {idoc.officePhoneLabel}
                     </label>
                     <input
@@ -816,7 +816,7 @@ export function ImportDocumentModal({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {idoc.mobilePhoneLabel}
                     </label>
                     <input
@@ -830,7 +830,7 @@ export function ImportDocumentModal({
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-medium text-slate-700">
+                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
                       {idoc.officeAddressLabel}
                     </label>
                     <input
@@ -921,8 +921,8 @@ export function ImportDocumentModal({
                           </div>
                         </div>
 
-                        <div className="overflow-x-auto">
-                          <table className="w-full border-collapse text-left text-xs text-slate-700">
+                        <div className="overflow-x-auto scroll-thin">
+                          <table className="min-w-[860px] w-full border-collapse text-left text-xs text-slate-700">
                             <thead>
                               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
                                 <th className="w-20 px-3 py-2 text-left">{idoc.colCode}</th>
@@ -1051,7 +1051,7 @@ export function ImportDocumentModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3.5">
           <div className="text-xs text-slate-600 font-mono tabular-nums">
             {parsedResult ? (
               <>

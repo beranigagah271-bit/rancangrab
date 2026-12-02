@@ -254,6 +254,10 @@ export class LoanLedgerConnector {
     this.record = this.load();
   }
 
+  reloadFromDisk(): void {
+    this.record = this.load();
+  }
+
   load(): StoredLoanLedgerRecord {
     const filePath = getSyncFilePath();
     if (fs.existsSync(filePath)) {

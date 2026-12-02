@@ -1,11 +1,13 @@
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
   FileUp,
   FolderPlus,
+  GitBranch,
   Info,
   Pencil,
   Plus,
@@ -16,10 +18,13 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext.tsx';
+import { useOptionalNavigation } from '../context/NavigationContext.tsx';
 import { useUiDensity } from '../context/UiDensityContext.tsx';
 import { CollapsibleSection } from './CollapsibleSection.tsx';
+import { NavigationControlBar } from './NavigationControlBar.tsx';
 import type {
   AhspRecipe,
+  PipelineDeal,
   ProjectSector,
   ProjectStatus,
   RabLineItem,
@@ -41,6 +46,7 @@ import {
   syncProjectSCurveWithWbs,
 } from '../utils/calculations.ts';
 import { DualControlStatusBadge } from './DualControlBadge.tsx';
+import { getLatestRevisionCode } from '../utils/rabVersioning.ts';
 import {
   sanitizeCode,
   sanitizeOptionalPhone,
@@ -55,10 +61,13 @@ interface RabBuilderViewProps {
   ahspRecipes: AhspRecipe[];
   canEdit?: boolean;
   canApprove?: boolean;
+  linkedPipelineDeal?: PipelineDeal;
+  onBackToPipeline?: () => void;
   onUpdateProject: (updated: RabProject) => Promise<void>;
   onOpenEditProject: () => void;
   onOpenApproveModal: () => void;
   onOpenImportModal: () => void;
+  onOpenVersionHistory?: () => void;
 }
 
 export function RabBuilderView({
@@ -67,15 +76,21 @@ export function RabBuilderView({
   ahspRecipes,
   canEdit = true,
   canApprove = true,
+  linkedPipelineDeal,
+  onBackToPipeline,
   onUpdateProject,
   onOpenEditProject,
   onOpenApproveModal,
   onOpenImportModal,
+  onOpenVersionHistory,
 }: RabBuilderViewProps) {
   const { project } = summary;
   const { t, language } = useLanguage();
+  const nav = useOptionalNavigation();
   const r = t.costEngineering.rab;
-  const { compactMode, compactRevision } = useUiDensity();
+  const revisionCount = Array.isArray(project.revisions) ? project.revisions.length : 0;
+  const latestRevisionCode = getLatestRevisionCode(project);
+  const { compactMode, compactRevision, fieldMode } = useUiDensity();
   const [collapsedDivs, setCollapsedDivs] = useState<Record<string, boolean>>(() => {
     if (!compactMode) return {};
     const initial: Record<string, boolean> = {};
@@ -154,6 +169,37 @@ export function RabBuilderView({
     () => new Map(ahspRecipes.map((a) => [a.id, a])),
     [ahspRecipes],
   );
+
+  const allComputedLineItems = useMemo(
+    () => summary.divisions.flatMap((d) => d.items),
+    [summary.divisions],
+  );
+
+  useEffect(() => {
+    const detail = nav?.location.detail;
+    if (detail?.kind === 'rab_item') {
+      const found = allComputedLineItems.find((ci) => ci.item.id === detail.id) || null;
+      setInspectItem(found);
+    } else if (!detail) {
+      setInspectItem(null);
+    }
+  }, [nav?.location.detail, allComputedLineItems]);
+
+  const openInspectModal = (ci: ComputedLineItem) => {
+    setInspectItem(ci);
+    nav?.openDetail({
+      kind: 'rab_item',
+      id: ci.item.id,
+      label: `${ci.item.code} ${ci.item.description}`,
+    });
+  };
+
+  const closeInspectModal = () => {
+    setInspectItem(null);
+    if (nav?.location.detail?.kind === 'rab_item') {
+      nav.closeDetail();
+    }
+  };
 
   const toggleDivision = (divId: string) => {
     setCollapsedDivs((prev) => ({ ...prev, [divId]: !prev[divId] }));
@@ -503,6 +549,33 @@ export function RabBuilderView({
 
   return (
     <div className="space-y-5">
+      {project.isPipelineDraft && (
+        <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-950 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
+            <div className="min-w-0">
+              <div className="font-semibold text-blue-950">{r.pipelineDraftBannerTitle}</div>
+              <p className="mt-0.5 text-blue-900">
+                {r.pipelineDraftBannerDesc(
+                  linkedPipelineDeal?.prospectCode || project.code,
+                  linkedPipelineDeal?.clientName || project.client,
+                )}
+              </p>
+            </div>
+          </div>
+          {onBackToPipeline && (
+            <button
+              type="button"
+              onClick={onBackToPipeline}
+              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-100 sm:self-center whitespace-nowrap"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {r.backToPipelineBtn}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Project Configuration & Regional Multiplier Bar */}
       <section className="rounded-lg border border-slate-200 bg-white p-5">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center">
@@ -537,14 +610,19 @@ export function RabBuilderView({
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold tracking-tight text-slate-900">{project.name}</h1>
               <DualControlStatusBadge status={project.approvalStatus} />
+              <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                <GitBranch className="h-3 w-3 text-slate-500" />
+                {latestRevisionCode}
+              </span>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-end gap-3">
+            <NavigationControlBar />
             <div>
               <label
                 htmlFor="sector-select"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium text-slate-700"
               >
                 {t.rabAndPm.projectSectorLabel}
               </label>
@@ -555,7 +633,7 @@ export function RabBuilderView({
                 onChange={(e) =>
                   handleProjectFieldChange({ sector: e.target.value as ProjectSector })
                 }
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+                className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
               >
                 {PROJECT_SECTOR_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -568,7 +646,7 @@ export function RabBuilderView({
             <div>
               <label
                 htmlFor="ikw-input"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium text-slate-700"
               >
                 {t.rabAndPm.regionalIndexLabel}
               </label>
@@ -585,14 +663,14 @@ export function RabBuilderView({
                     regionalIndex: Math.max(0.5, Number(e.target.value) || 1),
                   })
                 }
-                className="w-24 rounded-md border border-slate-200 px-2.5 py-1.5 text-right font-mono text-xs font-medium text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+                className="w-24 rounded-md border border-slate-200 px-3 py-2 text-right font-mono text-xs font-medium text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ppn-input"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium text-slate-700"
               >
                 {t.rabAndPm.taxPercentLabel}
               </label>
@@ -609,14 +687,14 @@ export function RabBuilderView({
                     taxPercent: Math.max(0, Number(e.target.value) || 0),
                   })
                 }
-                className="w-20 rounded-md border border-slate-200 px-2.5 py-1.5 text-right font-mono text-xs font-medium text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+                className="w-20 rounded-md border border-slate-200 px-3 py-2 text-right font-mono text-xs font-medium text-slate-900 tabular-nums focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
               />
             </div>
 
             <div>
               <label
                 htmlFor="status-select"
-                className="mb-1 block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium text-slate-700"
               >
                 {r.statusProjectLabel}
               </label>
@@ -627,7 +705,7 @@ export function RabBuilderView({
                 onChange={(e) =>
                   handleProjectFieldChange({ status: e.target.value as ProjectStatus })
                 }
-                className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
+                className="rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100"
               >
                 <option value="Perencanaan">{t.domain.projectStatuses.Perencanaan}</option>
                 <option value="Review">{t.domain.projectStatuses.Review}</option>
@@ -640,7 +718,7 @@ export function RabBuilderView({
               <button
                 type="button"
                 onClick={onOpenEditProject}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
               >
                 <Pencil className="h-3.5 w-3.5" />
                 {r.editDetailsBtn}
@@ -722,6 +800,19 @@ export function RabBuilderView({
               </span>
             )}
 
+            {onOpenVersionHistory && (
+              <button
+                type="button"
+                onClick={onOpenVersionHistory}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <GitBranch className="h-3.5 w-3.5 text-blue-700" />
+                {revisionCount > 0
+                  ? t.rabVersioning.openHistoryCountBtn(revisionCount, latestRevisionCode)
+                  : t.rabVersioning.openHistoryBtn}
+              </button>
+            )}
+
             {canApprove && (
               <button
                 type="button"
@@ -742,11 +833,11 @@ export function RabBuilderView({
         {showAddDivision && (
           <form
             onSubmit={handleAddDivision}
-            className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5"
+            className="mt-4 space-y-3.5 rounded-lg border border-slate-200 bg-slate-50 p-4"
           >
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {r.newDivCodeLabel}
                 </label>
                 <input
@@ -754,11 +845,11 @@ export function RabBuilderView({
                   value={newDivCode}
                   onChange={(e) => setNewDivCode(e.target.value)}
                   placeholder={`DIV-${project.divisions.length + 1}`}
-                  className="w-28 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-28 rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
-              <div className="min-w-[240px] flex-1">
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+              <div className="min-w-0 flex-1 sm:min-w-[240px]">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {r.newDivNameLabel}
                 </label>
                 <input
@@ -767,14 +858,14 @@ export function RabBuilderView({
                   value={newDivName}
                   onChange={(e) => setNewDivName(e.target.value)}
                   placeholder={r.newDivNamePlaceholder}
-                  className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {r.newDivPicProjLabel}
                 </label>
                 <input
@@ -782,11 +873,11 @@ export function RabBuilderView({
                   value={newDivProjectPic}
                   onChange={(e) => setNewDivProjectPic(e.target.value)}
                   placeholder={r.newDivPicProjPlaceholder}
-                  className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {r.newDivPicFieldLabel}
                 </label>
                 <input
@@ -794,11 +885,11 @@ export function RabBuilderView({
                   value={newDivFieldPic}
                   onChange={(e) => setNewDivFieldPic(e.target.value)}
                   placeholder={r.newDivPicFieldPlaceholder}
-                  className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {r.newDivPhoneLabel}
                 </label>
                 <input
@@ -806,11 +897,11 @@ export function RabBuilderView({
                   value={newDivOfficePhone}
                   onChange={(e) => setNewDivOfficePhone(e.target.value)}
                   placeholder="(021) xxx-xxxx"
-                  className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {r.newDivMobileLabel}
                 </label>
                 <input
@@ -818,14 +909,14 @@ export function RabBuilderView({
                   value={newDivMobilePhone}
                   onChange={(e) => setNewDivMobilePhone(e.target.value)}
                   placeholder="08xx-xxxx-xxxx"
-                  className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-end gap-3">
-              <div className="min-w-[240px] flex-1">
-                <label className="mb-1 block text-xs font-medium text-slate-700">
+              <div className="min-w-0 flex-1 sm:min-w-[240px]">
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">
                   {r.newDivAddressLabel}
                 </label>
                 <input
@@ -833,20 +924,20 @@ export function RabBuilderView({
                   value={newDivOfficeAddress}
                   onChange={(e) => setNewDivOfficeAddress(e.target.value)}
                   placeholder={r.newDivAddressPlaceholder}
-                  className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs focus:border-blue-600 focus:outline-none"
                 />
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="rounded-md bg-blue-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+                  className="rounded-md bg-blue-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-800 whitespace-nowrap"
                 >
                   {r.saveDivBtn}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowAddDivision(false)}
-                  className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                  className="rounded-md border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 whitespace-nowrap"
                 >
                   {t.common.cancel}
                 </button>
@@ -989,11 +1080,12 @@ export function RabBuilderView({
                           {r.divStats(div.items.length, div.physicalProgressPercent.toFixed(1))}
                         </span>
                       </div>
-                      {(div.division.projectPicName ||
-                        div.division.fieldPicName ||
-                        div.division.officePhone ||
-                        div.division.mobilePhone ||
-                        div.division.officeAddress) && (
+                      {!fieldMode &&
+                        (div.division.projectPicName ||
+                          div.division.fieldPicName ||
+                          div.division.officePhone ||
+                          div.division.mobilePhone ||
+                          div.division.officeAddress) && (
                         <div className="mt-1 pl-6 text-[11px] leading-relaxed text-slate-500 break-words">
                           {t.dashboard.printReport.picProjectLabel}{' '}
                           {div.division.projectPicName || '-'} ·{' '}
@@ -1067,25 +1159,168 @@ export function RabBuilderView({
                 </div>
 
                 {!isCollapsed && (
-                  <div className="max-h-[420px] overflow-x-auto overflow-y-auto scroll-thin">
+                  <div className={fieldMode ? 'p-3 sm:p-4' : 'max-h-[420px] overflow-x-auto overflow-y-auto scroll-thin'}>
                     {filteredItems.length === 0 ? (
                       <div className="px-5 py-6 text-center text-xs text-slate-500">
                         {r.divEmptyItems}
                       </div>
+                    ) : fieldMode ? (
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                        {filteredItems.map((ci) => {
+                          const statusColor =
+                            ci.budgetStatus === 'Sesuai Anggaran'
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                              : ci.budgetStatus === 'Waspada Deviasi'
+                                ? 'border-amber-300 bg-amber-50 text-amber-950'
+                                : 'border-rose-300 bg-rose-50 text-rose-900';
+
+                          return (
+                            <article
+                              key={ci.item.id}
+                              className="rounded-xl border border-slate-300 bg-white p-4 space-y-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-mono text-xs font-bold text-blue-800">
+                                  {ci.item.code} · {ci.item.unit}
+                                </span>
+                                <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${statusColor}`}>
+                                  {t.domain.budgetStatuses[ci.budgetStatus] || ci.budgetStatus}
+                                </span>
+                              </div>
+
+                              <div>
+                                {canEdit ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditItemModal(div.division.id, ci.item)}
+                                    className="text-left text-base font-bold leading-snug text-slate-950 hover:text-blue-700"
+                                  >
+                                    {ci.item.description}
+                                  </button>
+                                ) : (
+                                  <h4 className="text-base font-bold leading-snug text-slate-950">
+                                    {ci.item.description}
+                                  </h4>
+                                )}
+                                <div className="mt-0.5 truncate font-mono text-xs font-medium text-slate-600">
+                                  {ci.sourceLabel}
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                                <div>
+                                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                    {r.colVolume} ({ci.item.unit})
+                                  </label>
+                                  {canEdit ? (
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      step="any"
+                                      aria-label={`${r.colVolume} ${ci.item.description}`}
+                                      value={ci.item.volume}
+                                      onChange={(e) =>
+                                        handleInlineItemUpdate(div.division.id, ci.item.id, {
+                                          volume: Math.max(0, Number(e.target.value) || 0),
+                                        })
+                                      }
+                                      className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-mono text-sm font-bold text-slate-950 tabular-nums focus:border-blue-600 focus:outline-none"
+                                    />
+                                  ) : (
+                                    <div className="font-mono text-base font-bold text-slate-950 tabular-nums">
+                                      {formatNumber(ci.item.volume, 2, language)}
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div>
+                                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                                    {r.colPhysicalPct}
+                                  </label>
+                                  {canEdit ? (
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={100}
+                                      step={1}
+                                      aria-label={`${r.colPhysicalPct} ${ci.item.description}`}
+                                      value={ci.item.physicalProgress}
+                                      onChange={(e) =>
+                                        handleInlineItemUpdate(div.division.id, ci.item.id, {
+                                          physicalProgress: Math.min(
+                                            100,
+                                            Math.max(0, Number(e.target.value) || 0),
+                                          ),
+                                        })
+                                      }
+                                      className="w-full min-h-[44px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-right font-mono text-sm font-bold text-blue-800 tabular-nums focus:border-blue-600 focus:outline-none"
+                                    />
+                                  ) : (
+                                    <div className="font-mono text-base font-bold text-blue-800 tabular-nums">
+                                      {ci.item.physicalProgress}%
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5">
+                                <div className="font-mono tabular-nums">
+                                  <div className="font-sans text-[11px] font-medium text-slate-600">
+                                    {r.colIkwPrice}: {formatIDR(ci.resolvedUnitPrice, language)}
+                                  </div>
+                                  <div className="text-sm font-bold text-slate-950">
+                                    {formatIDR(ci.totalBudget, language)}
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                  {canEdit ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => openEditItemModal(div.division.id, ci.item)}
+                                        className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                                      >
+                                        {t.common.edit}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteItem(div.division.id, ci.item.id)}
+                                        aria-label={r.deleteItemAria(ci.item.description)}
+                                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100"
+                                      >
+                                        <Trash2 className="h-4 w-4" />
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setInspectItem(ci)}
+                                      className="min-h-[44px] rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50"
+                                    >
+                                      {r.detailsBtn}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
                     ) : (
-                      <table className="w-full border-collapse text-left text-xs text-slate-700">
+                      <table className="w-full min-w-[1080px] border-collapse text-left text-xs text-slate-700">
                         <thead className="sticky top-0 z-10 bg-slate-50">
                           <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                            <th className="py-2.5 pl-4 pr-2 w-16">{r.colCode}</th>
-                            <th className="px-3 py-2.5 min-w-[240px]">{r.colDescription}</th>
-                            <th className="px-2 py-2.5 w-16 text-center">{r.colUnit}</th>
-                            <th className="px-2 py-2.5 w-24 text-right">{r.colVolume}</th>
-                            <th className="px-3 py-2.5 text-right">{r.colIkwPrice}</th>
-                            <th className="px-3 py-2.5 text-right">{r.colTotalPrice}</th>
-                            <th className="px-2 py-2.5 w-24 text-right">{r.colPhysicalPct}</th>
-                            <th className="px-2 py-2.5 w-36 text-right">{r.colRealization}</th>
-                            <th className="px-3 py-2.5">{r.colStatus}</th>
-                            <th className="py-2.5 pl-2 pr-4 text-right w-24">{r.colAction}</th>
+                            <th className="min-w-[76px] py-2.5 pl-4 pr-3">{r.colCode}</th>
+                            <th className="min-w-[240px] px-3 py-2.5">{r.colDescription}</th>
+                            <th className="min-w-[68px] px-3 py-2.5 text-center">{r.colUnit}</th>
+                            <th className="min-w-[96px] px-3 py-2.5 text-right">{r.colVolume}</th>
+                            <th className="min-w-[136px] px-3 py-2.5 text-right">{r.colIkwPrice}</th>
+                            <th className="min-w-[140px] px-3 py-2.5 text-right">{r.colTotalPrice}</th>
+                            <th className="min-w-[84px] px-3 py-2.5 text-right">{r.colPhysicalPct}</th>
+                            <th className="min-w-[136px] px-3 py-2.5 text-right">{r.colRealization}</th>
+                            <th className="min-w-[120px] px-3 py-2.5">{r.colStatus}</th>
+                            <th className="min-w-[96px] py-2.5 pl-3 pr-4 text-right">{r.colAction}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -1241,7 +1476,7 @@ export function RabBuilderView({
                                   ) : (
                                     <button
                                       type="button"
-                                      onClick={() => setInspectItem(ci)}
+                                      onClick={() => openInspectModal(ci)}
                                       title={r.inspectPriceTooltip}
                                       className="inline-flex items-center gap-1 whitespace-nowrap hover:text-blue-700"
                                     >
@@ -1306,11 +1541,11 @@ export function RabBuilderView({
                                 </td>
                                 <td className="py-2.5 pl-2 pr-4 text-right whitespace-nowrap">
                                   {canEdit ? (
-                                    <>
+                                    <div className="inline-flex items-center justify-end gap-2.5">
                                       <button
                                         type="button"
                                         onClick={() => openEditItemModal(div.division.id, ci.item)}
-                                        className="mr-2 text-blue-700 hover:underline"
+                                        className="text-blue-700 hover:underline"
                                       >
                                         {t.common.edit}
                                       </button>
@@ -1322,7 +1557,7 @@ export function RabBuilderView({
                                       >
                                         <Trash2 className="inline h-3.5 w-3.5" />
                                       </button>
-                                    </>
+                                    </div>
                                   ) : (
                                     <button
                                       type="button"
@@ -1408,8 +1643,8 @@ export function RabBuilderView({
       {/* Modal Add / Edit BoQ Item */}
       {itemModalDivId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-2xl rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
               <h3 className="text-base font-semibold text-slate-900">
                 {editingItem ? r.itemModalEditTitle : r.itemModalAddTitle}
               </h3>
@@ -1423,7 +1658,7 @@ export function RabBuilderView({
               </button>
             </div>
 
-            <form onSubmit={handleSaveItem} className="space-y-4 p-5 text-xs">
+            <form onSubmit={handleSaveItem} className="space-y-4 overflow-y-auto scroll-thin p-5 text-xs">
               {itemModalError && (
                 <div
                   role="alert"
@@ -1437,7 +1672,7 @@ export function RabBuilderView({
                 <span className="block font-medium text-slate-700 mb-1.5">
                   {r.unitPriceMethodLabel}
                 </span>
-                <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1">
+                <div className="grid grid-cols-1 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1 sm:grid-cols-3">
                   {(
                     [
                       { id: 'ahsp', label: r.methodAhsp },
@@ -1449,7 +1684,7 @@ export function RabBuilderView({
                       key={opt.id}
                       type="button"
                       onClick={() => handleSelectSourceType(opt.id)}
-                      className={`rounded-md py-2 font-medium transition-colors ${
+                      className={`rounded-md px-2.5 py-2 font-medium transition-colors ${
                         formSourceType === opt.id
                           ? 'bg-white text-slate-900 shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -1640,7 +1875,7 @@ export function RabBuilderView({
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-3">
+              <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   onClick={() => setItemModalDivId(null)}
@@ -1662,27 +1897,37 @@ export function RabBuilderView({
 
       {/* Breakdown Inspector Modal */}
       {inspectItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-          <div className="w-full max-w-xl rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeInspectModal();
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"
+        >
+          <div className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+              <div className="min-w-0 pr-2">
                 <h3 className="text-sm font-semibold text-slate-900">{r.inspectorTitle}</h3>
-                <p className="text-xs text-slate-500">
+                <p className="truncate text-xs text-slate-500">
                   {inspectItem.item.code} · {inspectItem.item.description}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setInspectItem(null)}
-                aria-label={t.common.close}
-                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <NavigationControlBar compact onBackOverride={closeInspectModal} />
+                <button
+                  type="button"
+                  onClick={closeInspectModal}
+                  aria-label={t.common.close}
+                  className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
-            <div className="p-5 text-xs space-y-4">
-              <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+            <div className="space-y-4 overflow-y-auto scroll-thin p-5 text-xs">
+              <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
                 <div>
                   <div className="text-slate-500">{r.inspectorSourceLabel}</div>
                   <div className="mt-0.5 font-mono font-semibold text-slate-900">
@@ -1717,48 +1962,50 @@ export function RabBuilderView({
                     <div className="mb-2 font-semibold text-slate-800">
                       {r.inspectorAhspCompTitle}
                     </div>
-                    <table className="w-full border-collapse text-left text-xs text-slate-700">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                          <th className="py-2 pl-2 text-left">{r.colResource}</th>
-                          <th className="py-2 text-right">{r.colCoef}</th>
-                          <th className="py-2 text-right">{r.colBaseIkw}</th>
-                          <th className="py-2 pr-2 text-right">{r.colSubtotal}</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {ahspMap.get(inspectItem.item.sourceId)!.components.map((comp) => {
-                          const up = unitPriceMap.get(comp.unitPriceId);
-                          if (!up) return null;
-                          const adjPrice = up.basePrice * project.regionalIndex;
-                          return (
-                            <tr key={comp.unitPriceId}>
-                              <td className="py-2 pl-2 max-w-[220px] text-slate-700">
-                                <span
-                                  title={up.name}
-                                  className="line-clamp-2 leading-relaxed"
-                                >
-                                  {up.name}
-                                </span>
-                              </td>
-                              <td className="py-2 text-right font-mono tabular-nums whitespace-nowrap">
-                                {comp.coefficient} {up.unit}
-                              </td>
-                              <td className="py-2 text-right font-mono tabular-nums whitespace-nowrap">
-                                {formatIDR(adjPrice, language)}
-                              </td>
-                              <td className="py-2 pr-2 text-right font-mono font-medium text-slate-900 tabular-nums whitespace-nowrap">
-                                {formatIDR(comp.coefficient * adjPrice, language)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                    <div className="overflow-x-auto scroll-thin rounded-md border border-slate-200">
+                      <table className="w-full min-w-[480px] border-collapse text-left text-xs text-slate-700">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
+                            <th className="min-w-[180px] px-3 py-2.5 text-left">{r.colResource}</th>
+                            <th className="min-w-[84px] px-3 py-2.5 text-right">{r.colCoef}</th>
+                            <th className="min-w-[108px] px-3 py-2.5 text-right">{r.colBaseIkw}</th>
+                            <th className="min-w-[108px] px-3 py-2.5 text-right">{r.colSubtotal}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {ahspMap.get(inspectItem.item.sourceId)!.components.map((comp) => {
+                            const up = unitPriceMap.get(comp.unitPriceId);
+                            if (!up) return null;
+                            const adjPrice = up.basePrice * project.regionalIndex;
+                            return (
+                              <tr key={comp.unitPriceId}>
+                                <td className="max-w-[220px] px-3 py-2.5 text-slate-700">
+                                  <span
+                                    title={up.name}
+                                    className="line-clamp-2 leading-relaxed"
+                                  >
+                                    {up.name}
+                                  </span>
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                                  {comp.coefficient} {up.unit}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono tabular-nums whitespace-nowrap">
+                                  {formatIDR(adjPrice, language)}
+                                </td>
+                                <td className="px-3 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums whitespace-nowrap">
+                                  {formatIDR(comp.coefficient * adjPrice, language)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
 
-              <div className="flex justify-end">
+              <div className="flex justify-end border-t border-slate-200 pt-4">
                 <button
                   type="button"
                   onClick={() => setInspectItem(null)}

@@ -1,14 +1,15 @@
 import {
   Activity,
-  ArrowDownLeft,
-  ArrowUpRight,
   BarChart3,
   BookOpen,
   Briefcase,
+  Building2,
   Calculator,
   CalendarRange,
   ChevronDown,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Database,
   FileBarChart2,
   FileJson,
@@ -17,23 +18,30 @@ import {
   History,
   KeyRound,
   Layers,
+  LayoutDashboard,
   LayoutGrid,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  PiggyBank,
   Plus,
+  Receipt,
+  RefreshCw,
   RotateCcw,
+  Scale,
+  Settings2,
   ShieldCheck,
+  Smartphone,
+  TrendingUp,
   UserCheck,
   Users,
   Wallet,
   X,
 } from 'lucide-react';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext.tsx';
+import { useUiDensity } from '../context/UiDensityContext.tsx';
 import type { ActiveView, AuthUser, RabProject } from '../types/rab.ts';
-import { canAccessMenuGroup, getRolePermissions } from '../utils/rbac.ts';
+import { canAccessMenuGroup, canAccessView, getRolePermissions } from '../utils/rbac.ts';
 
 interface SidebarProps {
   activeView: ActiveView;
@@ -48,6 +56,9 @@ interface SidebarProps {
   pendingDualControlCount?: number;
   onOpenAccountModal: () => void;
   onOpenBackupModal?: () => void;
+  onOpenMigrationModal?: () => void;
+  onSyncAllModules?: () => Promise<void>;
+  syncingAll?: boolean;
   onLogout: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
@@ -67,15 +78,19 @@ const PM_SUB_ITEMS: {
 ];
 
 const ACCOUNTING_NAV_ITEMS: {
-  id: 'fin_dashboard' | 'fin_capital' | 'fin_income' | 'fin_expense' | 'fin_periods' | 'fin_reports';
+  id:
+    | 'fin_ledger'
+    | 'fin_coa_journal'
+    | 'fin_statements'
+    | 'fin_tax'
+    | 'fin_reports';
   icon: typeof BarChart3;
   accentClass?: string;
 }[] = [
-  { id: 'fin_dashboard', icon: Wallet },
-  { id: 'fin_capital', icon: PiggyBank, accentClass: 'text-indigo-400' },
-  { id: 'fin_income', icon: ArrowDownLeft, accentClass: 'text-emerald-400' },
-  { id: 'fin_expense', icon: ArrowUpRight, accentClass: 'text-rose-400' },
-  { id: 'fin_periods', icon: BookOpen },
+  { id: 'fin_ledger', icon: BookOpen, accentClass: 'text-emerald-400' },
+  { id: 'fin_coa_journal', icon: Layers, accentClass: 'text-indigo-300' },
+  { id: 'fin_statements', icon: Scale, accentClass: 'text-teal-400' },
+  { id: 'fin_tax', icon: Receipt, accentClass: 'text-amber-400' },
   { id: 'fin_reports', icon: FileBarChart2 },
 ];
 
@@ -90,15 +105,23 @@ const NAV_ITEMS: {
   { id: 'history', icon: History },
 ];
 
-const SIDEBAR_GROUPS_KEY = 'pm_sidebar_groups_v2';
+const SIDEBAR_GROUPS_KEY = 'pm_sidebar_groups_v3';
 
-type MenuGroupKey = 'fin' | 'rab' | 'pm' | 'portfolio';
+type MenuGroupKey =
+  | 'dashboard_approval'
+  | 'rab'
+  | 'fin'
+  | 'pm'
+  | 'portfolio'
+  | 'maintenance';
 
 const DEFAULT_OPEN_GROUPS: Record<MenuGroupKey, boolean> = {
-  fin: true,
-  rab: false,
+  dashboard_approval: true,
+  rab: true,
+  fin: false,
   pm: false,
   portfolio: false,
+  maintenance: false,
 };
 
 function loadInitialGroups(): Record<MenuGroupKey, boolean> {
@@ -107,10 +130,12 @@ function loadInitialGroups(): Record<MenuGroupKey, boolean> {
     if (!raw) return { ...DEFAULT_OPEN_GROUPS };
     const parsed = JSON.parse(raw) as Partial<Record<MenuGroupKey, boolean>>;
     return {
-      fin: parsed.fin ?? DEFAULT_OPEN_GROUPS.fin,
+      dashboard_approval: parsed.dashboard_approval ?? DEFAULT_OPEN_GROUPS.dashboard_approval,
       rab: parsed.rab ?? DEFAULT_OPEN_GROUPS.rab,
+      fin: parsed.fin ?? DEFAULT_OPEN_GROUPS.fin,
       pm: parsed.pm ?? DEFAULT_OPEN_GROUPS.pm,
       portfolio: parsed.portfolio ?? DEFAULT_OPEN_GROUPS.portfolio,
+      maintenance: parsed.maintenance ?? DEFAULT_OPEN_GROUPS.maintenance,
     };
   } catch {
     return { ...DEFAULT_OPEN_GROUPS };
@@ -130,19 +155,39 @@ export const Sidebar = memo(function Sidebar({
   pendingDualControlCount = 0,
   onOpenAccountModal,
   onOpenBackupModal,
+  onOpenMigrationModal,
+  onSyncAllModules,
+  syncingAll = false,
   onLogout,
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
   const { t } = useLanguage();
+  const { compactMode, toggleCompactMode, fieldMode, toggleFieldMode } = useUiDensity();
   const perms = getRolePermissions(currentUser.role);
   const isAdmin = currentUser.role === 'Administrator';
   const canCreateProject = perms.canCreateOrDeleteProject;
   const showFinGroup = canAccessMenuGroup(currentUser.role, 'fin');
   const showRabGroup = canAccessMenuGroup(currentUser.role, 'rab');
   const showPmGroup = canAccessMenuGroup(currentUser.role, 'pm');
+  const showPipelineItem = canAccessView(currentUser.role, 'pipeline');
+  const showVendorItem = canAccessView(currentUser.role, 'fin_vendors');
+  const showHrItem = canAccessView(currentUser.role, 'hr_payroll');
+  const showDashboardApprovalGroup =
+    (showFinGroup && canAccessView(currentUser.role, 'fin_dashboard')) ||
+    perms.canReviewDualControl ||
+    perms.canReviewPendingUsers;
+
   const activeProject = projects.find((p) => p.id === activeProjectId) || projects[0];
-  const isFinActive = activeView.startsWith('fin_');
+  const isPipelineActive = activeView === 'pipeline';
+  const isHrActive = activeView === 'hr_payroll';
+  const isDashboardApprovalActive =
+    activeView === 'fin_dashboard' ||
+    activeView === 'dual_control_queue' ||
+    activeView === 'account_approval';
+  const isVendorActive = activeView === 'fin_vendors';
+  const isFinActive =
+    activeView.startsWith('fin_') && activeView !== 'fin_dashboard' && activeView !== 'fin_vendors';
   const isRabActive =
     activeView === 'dashboard' ||
     activeView === 'rab' ||
@@ -150,18 +195,54 @@ export const Sidebar = memo(function Sidebar({
     activeView === 'database' ||
     activeView === 'history';
   const isPmActive = activeView.startsWith('pm_');
+  const isMaintenanceActive = activeView === 'user_management';
 
   const [openGroups, setOpenGroups] = useState<Record<MenuGroupKey, boolean>>(() => {
     const initial = loadInitialGroups();
     if (perms.isPmExclusiveMode) {
-      return { fin: false, rab: false, pm: true, portfolio: initial.portfolio };
+      return {
+        dashboard_approval: false,
+        rab: false,
+        fin: false,
+        pm: true,
+        portfolio: initial.portfolio,
+        maintenance: false,
+      };
     }
     return initial;
   });
 
+  const [compactMaintenanceOpen, setCompactMaintenanceOpen] = useState(false);
+  const compactMaintenanceRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!compactMaintenanceOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        compactMaintenanceRef.current &&
+        !compactMaintenanceRef.current.contains(e.target as Node)
+      ) {
+        setCompactMaintenanceOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCompactMaintenanceOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [compactMaintenanceOpen]);
+
   useEffect(() => {
     if (perms.isPmExclusiveMode) {
-      setOpenGroups((prev) => (prev.pm ? prev : { ...prev, fin: false, rab: false, pm: true }));
+      setOpenGroups((prev) =>
+        prev.pm
+          ? prev
+          : { ...prev, dashboard_approval: false, rab: false, fin: false, pm: true },
+      );
     }
   }, [perms.isPmExclusiveMode]);
   const [minimized, setMinimized] = useState<boolean>(() => {
@@ -189,24 +270,29 @@ export const Sidebar = memo(function Sidebar({
   };
 
   const anyGroupOpen =
-    (showFinGroup && openGroups.fin) ||
+    (showDashboardApprovalGroup && openGroups.dashboard_approval) ||
     (showRabGroup && openGroups.rab) ||
+    (showFinGroup && openGroups.fin) ||
     (showPmGroup && openGroups.pm) ||
-    openGroups.portfolio;
+    openGroups.portfolio ||
+    openGroups.maintenance;
 
   const toggleAllGroups = () => {
     const nextState = !anyGroupOpen;
     const next: Record<MenuGroupKey, boolean> = {
-      fin: showFinGroup ? nextState : false,
+      dashboard_approval: showDashboardApprovalGroup ? nextState : false,
       rab: showRabGroup ? nextState : false,
+      fin: showFinGroup ? nextState : false,
       pm: showPmGroup ? nextState : false,
       portfolio: nextState,
+      maintenance: nextState,
     };
     setOpenGroups(next);
     saveGroups(next);
   };
 
   const toggleMinimized = () => {
+    setCompactMaintenanceOpen(false);
     setMinimized((prev) => {
       const next = !prev;
       try {
@@ -352,331 +438,479 @@ export const Sidebar = memo(function Sidebar({
           </div>
         )}
 
-        {/* Group 1: Pembukuan & Keuangan */}
-        {showFinGroup && (
-          <div>
+        {/* Priority 1: Pipeline Bisnis & Tender */}
+        {showPipelineItem && (
           <button
             type="button"
-            onClick={() => toggleGroup('fin')}
-            aria-expanded={openGroups.fin}
-            title={t.nav.groups.fin}
+            onClick={() => {
+              onSelectView('pipeline');
+              onCloseMobile();
+            }}
+            title={t.nav.sidebarItems.pipeline}
             className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
-              isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+              isCompact ? 'justify-center px-2' : 'gap-2.5 px-3'
             } ${
-              isFinActive
-                ? 'bg-slate-800 text-white'
+              isPipelineActive
+                ? 'bg-blue-700 text-white'
                 : 'text-slate-200 hover:bg-slate-800 hover:text-white'
             }`}
           >
-            <span className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}>
-              <Wallet className="h-4 w-4 shrink-0 text-emerald-400" />
-              {!isCompact && <span className="truncate">{t.nav.groups.fin}</span>}
-            </span>
-            {!isCompact &&
-              (openGroups.fin ? (
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              ))}
+            <TrendingUp
+              className={`h-4 w-4 shrink-0 ${
+                isPipelineActive ? 'text-white' : 'text-blue-400'
+              }`}
+            />
+            {!isCompact && <span className="truncate">{t.nav.sidebarItems.pipeline}</span>}
           </button>
+        )}
 
-          {openGroups.fin && (
-            <div
-              className={
-                isCompact
-                  ? 'mt-1 space-y-1'
-                  : 'mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5'
-              }
+        {/* 1. Dashboard & Approval */}
+        {showDashboardApprovalGroup && (
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleGroup('dashboard_approval')}
+              aria-expanded={openGroups.dashboard_approval}
+              title={t.nav.groups.dashboardApproval}
+              className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
+                isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+              } ${
+                isDashboardApprovalActive
+                  ? 'bg-slate-800 text-white'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+              }`}
             >
-              {ACCOUNTING_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeView === item.id;
-                const itemLabel = t.nav.sidebarItems[item.id];
-                return (
+              <span
+                className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}
+              >
+                <LayoutDashboard className="h-4 w-4 shrink-0 text-amber-400" />
+                {!isCompact && (
+                  <span className="truncate">{t.nav.groups.dashboardApproval}</span>
+                )}
+              </span>
+              {!isCompact && (
+                <span className="flex items-center gap-1.5 shrink-0">
+                  {pendingDualControlCount + pendingAccountApprovals > 0 && (
+                    <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 tabular-nums">
+                      {pendingDualControlCount + pendingAccountApprovals}
+                    </span>
+                  )}
+                  {openGroups.dashboard_approval ? (
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  )}
+                </span>
+              )}
+            </button>
+
+            {openGroups.dashboard_approval && (
+              <div
+                className={
+                  isCompact
+                    ? 'mt-1 space-y-1'
+                    : 'mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5'
+                }
+              >
+                {showFinGroup && canAccessView(currentUser.role, 'fin_dashboard') && (
                   <button
-                    key={item.id}
                     type="button"
-                    title={itemLabel}
-                    aria-label={itemLabel}
+                    title={t.nav.sidebarItems.fin_dashboard}
+                    aria-label={t.nav.sidebarItems.fin_dashboard}
                     onClick={() => {
-                      onSelectView(item.id);
+                      onSelectView('fin_dashboard');
                       onCloseMobile();
                     }}
                     className={`flex w-full items-center rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
                       isCompact ? 'justify-center px-2' : 'gap-2.5 px-2.5'
                     } ${
-                      isActive
+                      activeView === 'fin_dashboard'
                         ? 'bg-blue-700 text-white'
                         : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
-                    <Icon
+                    <Wallet
                       className={`h-3.5 w-3.5 shrink-0 ${
-                        isActive ? 'text-white' : item.accentClass || 'text-slate-300'
+                        activeView === 'fin_dashboard' ? 'text-white' : 'text-emerald-400'
                       }`}
                     />
-                    {!isCompact && <span className="truncate">{itemLabel}</span>}
+                    {!isCompact && (
+                      <span className="truncate">{t.nav.sidebarItems.fin_dashboard}</span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
-          )}
-          </div>
-        )}
+                )}
 
-        {/* Group 2: RAB & Analisa Biaya */}
-        {showRabGroup && (
-          <div>
-          <button
-            type="button"
-            onClick={() => toggleGroup('rab')}
-            aria-expanded={openGroups.rab}
-            title={t.nav.groups.rab}
-            className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
-              isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
-            } ${
-              isRabActive
-                ? 'bg-slate-800 text-white'
-                : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-            }`}
-          >
-            <span className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}>
-              <FolderKanban className="h-4 w-4 shrink-0 text-amber-400" />
-              {!isCompact && <span className="truncate">{t.nav.groups.rab}</span>}
-            </span>
-            {!isCompact &&
-              (openGroups.rab ? (
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              ))}
-          </button>
-
-          {openGroups.rab && (
-            <div
-              className={
-                isCompact
-                  ? 'mt-1 space-y-1'
-                  : 'mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5'
-              }
-            >
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeView === item.id;
-                const itemLabel = t.nav.sidebarItems[item.id];
-                return (
+                {perms.canReviewDualControl && (
                   <button
-                    key={item.id}
                     type="button"
-                    title={itemLabel}
-                    aria-label={itemLabel}
+                    title={t.nav.views.dual_control_queue}
+                    aria-label={t.nav.views.dual_control_queue}
                     onClick={() => {
-                      onSelectView(item.id);
+                      onSelectView('dual_control_queue');
                       onCloseMobile();
                     }}
                     className={`flex w-full items-center rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
-                      isCompact ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                      isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-2.5'
                     } ${
-                      isActive
+                      activeView === 'dual_control_queue'
                         ? 'bg-blue-700 text-white'
                         : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    {!isCompact && <span className="truncate">{itemLabel}</span>}
+                    <span
+                      className={`flex items-center min-w-0 ${
+                        isCompact ? 'justify-center' : 'gap-2.5'
+                      }`}
+                    >
+                      <ShieldCheck
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          activeView === 'dual_control_queue' ? 'text-white' : 'text-amber-400'
+                        }`}
+                      />
+                      {!isCompact && (
+                        <span className="truncate">{t.nav.sidebarItems.dual_control_queue}</span>
+                      )}
+                    </span>
+                    {!isCompact && pendingDualControlCount > 0 && (
+                      <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 tabular-nums">
+                        {pendingDualControlCount}
+                      </span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
-          )}
-          </div>
-        )}
+                )}
 
-        {/* Group 3: PROJECT MANAGEMENT */}
-        {showPmGroup && (
-          <div>
-          <button
-            type="button"
-            onClick={() => toggleGroup('pm')}
-            aria-expanded={openGroups.pm}
-            title={t.nav.groups.pm}
-            aria-label={t.nav.groups.pm}
-            className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
-              isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
-            } ${
-              isPmActive
-                ? 'bg-slate-800 text-white'
-                : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-            }`}
-          >
-            <span className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}>
-              <Briefcase className="h-4 w-4 shrink-0 text-blue-400" />
-              {!isCompact && <span className="truncate">{t.nav.groups.pm}</span>}
-            </span>
-            {!isCompact &&
-              (openGroups.pm ? (
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-              ))}
-          </button>
-
-          {openGroups.pm && (
-            <div
-              className={
-                isCompact
-                  ? 'mt-1 space-y-1'
-                  : 'mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5'
-              }
-            >
-              {PM_SUB_ITEMS.map((sub) => {
-                const SubIcon = sub.icon;
-                const active = activeView === sub.id;
-                const subLabel = t.nav.sidebarItems[sub.id];
-                return (
+                {perms.canReviewPendingUsers && (
                   <button
-                    key={sub.id}
                     type="button"
-                    title={subLabel}
-                    aria-label={subLabel}
+                    title={t.nav.sidebarItems.account_approval}
+                    aria-label={t.nav.sidebarItems.account_approval}
                     onClick={() => {
-                      onSelectView(sub.id);
+                      onSelectView('account_approval');
                       onCloseMobile();
                     }}
-                    className={`flex w-full items-center rounded-md py-2 text-left text-[11px] font-medium tracking-wide transition-colors ${
-                      isCompact ? 'justify-center px-2' : 'gap-2 px-2.5'
+                    className={`flex w-full items-center rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                      isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-2.5'
                     } ${
-                      active
+                      activeView === 'account_approval'
                         ? 'bg-blue-700 text-white'
                         : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
-                    <SubIcon className="h-3.5 w-3.5 shrink-0" />
-                    {!isCompact && <span className="truncate">{subLabel}</span>}
+                    <span
+                      className={`flex items-center min-w-0 ${
+                        isCompact ? 'justify-center' : 'gap-2.5'
+                      }`}
+                    >
+                      <UserCheck
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          activeView === 'account_approval' ? 'text-white' : 'text-emerald-400'
+                        }`}
+                      />
+                      {!isCompact && (
+                        <span className="truncate">{t.nav.sidebarItems.account_approval}</span>
+                      )}
+                    </span>
+                    {!isCompact && pendingAccountApprovals > 0 && (
+                      <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 tabular-nums">
+                        {pendingAccountApprovals}
+                      </span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
-          )}
-          </div>
-        )}
-
-        {/* Dual Control & Governance */}
-        {(perms.canReviewDualControl || perms.canCreatePendingUsers || perms.canReviewPendingUsers) && (
-          <div className="pt-1 border-t border-slate-800/80 space-y-1">
-            {!isCompact && (
-              <div className="px-3 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                {t.nav.groups.governance}
+                )}
               </div>
             )}
-            {perms.canReviewDualControl && (
-              <button
-                type="button"
-                title={t.nav.views.dual_control_queue}
-                aria-label={t.nav.views.dual_control_queue}
-                onClick={() => {
-                  onSelectView('dual_control_queue');
-                  onCloseMobile();
-                }}
-                className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold transition-colors ${
-                  isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
-                } ${
-                  activeView === 'dual_control_queue'
-                    ? 'bg-blue-700 text-white'
-                    : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <span className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}>
-                  <ShieldCheck
-                    className={`h-4 w-4 shrink-0 ${
-                      activeView === 'dual_control_queue' ? 'text-white' : 'text-amber-400'
-                    }`}
-                  />
-                  {!isCompact && (
-                    <span className="truncate">{t.nav.sidebarItems.dual_control_queue}</span>
-                  )}
-                </span>
-                {!isCompact && pendingDualControlCount > 0 && (
-                  <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 tabular-nums">
-                    {pendingDualControlCount}
-                  </span>
-                )}
-              </button>
-            )}
-            {perms.canCreatePendingUsers && (
-              <button
-                type="button"
-                title={t.nav.sidebarItems.user_management}
-                aria-label={t.nav.sidebarItems.user_management}
-                onClick={() => {
-                  onSelectView('user_management');
-                  onCloseMobile();
-                }}
-                className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold transition-colors ${
-                  isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
-                } ${
-                  activeView === 'user_management'
-                    ? 'bg-blue-700 text-white'
-                    : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-                }`}
-              >
-                <span className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}>
-                  <Users
-                    className={`h-4 w-4 shrink-0 ${
-                      activeView === 'user_management' ? 'text-white' : 'text-cyan-400'
-                    }`}
-                  />
-                  {!isCompact && (
-                    <span className="truncate">{t.nav.sidebarItems.user_management}</span>
-                  )}
-                </span>
-                {!isCompact && pendingAccountApprovals > 0 && (
-                  <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 tabular-nums">
-                    {pendingAccountApprovals}
-                  </span>
-                )}
-              </button>
-            )}
+          </div>
+        )}
 
-            {perms.canReviewPendingUsers && (
-              <button
-                type="button"
-                title={t.nav.sidebarItems.account_approval}
-                aria-label={t.nav.sidebarItems.account_approval}
-                onClick={() => {
-                  onSelectView('account_approval');
-                  onCloseMobile();
-                }}
-                className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold transition-colors ${
-                  isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
-                } ${
-                  activeView === 'account_approval'
-                    ? 'bg-blue-700 text-white'
-                    : 'text-slate-200 hover:bg-slate-800 hover:text-white'
-                }`}
+        {/* 2. RAB & AHSP */}
+        {showRabGroup && (
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleGroup('rab')}
+              aria-expanded={openGroups.rab}
+              title={t.nav.groups.rab}
+              className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
+                isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+              } ${
+                isRabActive
+                  ? 'bg-slate-800 text-white'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span
+                className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}
               >
-                <span className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}>
-                  <UserCheck
-                    className={`h-4 w-4 shrink-0 ${
-                      activeView === 'account_approval' ? 'text-white' : 'text-emerald-400'
-                    }`}
-                  />
-                  {!isCompact && (
-                    <span className="truncate">{t.nav.sidebarItems.account_approval}</span>
-                  )}
-                </span>
-                {!isCompact && pendingAccountApprovals > 0 && (
-                  <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 tabular-nums">
-                    {pendingAccountApprovals}
-                  </span>
-                )}
-              </button>
+                <FolderKanban className="h-4 w-4 shrink-0 text-amber-400" />
+                {!isCompact && <span className="truncate">{t.nav.groups.rab}</span>}
+              </span>
+              {!isCompact &&
+                (openGroups.rab ? (
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                ))}
+            </button>
+
+            {openGroups.rab && (
+              <div
+                className={
+                  isCompact
+                    ? 'mt-1 space-y-1'
+                    : 'mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5'
+                }
+              >
+                {NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeView === item.id;
+                  const itemLabel = t.nav.sidebarItems[item.id];
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={itemLabel}
+                      aria-label={itemLabel}
+                      onClick={() => {
+                        onSelectView(item.id);
+                        onCloseMobile();
+                      }}
+                      className={`flex w-full items-center rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                        isCompact ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                      } ${
+                        isActive
+                          ? 'bg-blue-700 text-white'
+                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      {!isCompact && <span className="truncate">{itemLabel}</span>}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}
 
-        {/* Group 5: Daftar Portofolio Proyek (Collapsible) */}
-        {!isCompact && (
+        {/* 3. Direktori Vendor & Rekanan (Menu Operasional Mandiri, sejajar dengan RAB & AHSP) */}
+        {showVendorItem && (
+          <div>
+            <button
+              type="button"
+              title={t.nav.groups.vendors}
+              aria-label={t.nav.groups.vendors}
+              onClick={() => {
+                onSelectView('fin_vendors');
+                onCloseMobile();
+              }}
+              className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
+                isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+              } ${
+                isVendorActive
+                  ? 'bg-blue-700 text-white'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span
+                className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}
+              >
+                <Building2
+                  className={`h-4 w-4 shrink-0 ${
+                    isVendorActive ? 'text-white' : 'text-sky-400'
+                  }`}
+                />
+                {!isCompact && <span className="truncate">{t.nav.groups.vendors}</span>}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* 4. Keuangan & Akuntansi (COA, Jurnal, Kas) */}
+        {showFinGroup && (
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleGroup('fin')}
+              aria-expanded={openGroups.fin}
+              title={t.nav.groups.fin}
+              className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
+                isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+              } ${
+                isFinActive
+                  ? 'bg-slate-800 text-white'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span
+                className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}
+              >
+                <Wallet className="h-4 w-4 shrink-0 text-emerald-400" />
+                {!isCompact && <span className="truncate">{t.nav.groups.fin}</span>}
+              </span>
+              {!isCompact &&
+                (openGroups.fin ? (
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                ))}
+            </button>
+
+            {openGroups.fin && (
+              <div
+                className={
+                  isCompact
+                    ? 'mt-1 space-y-1'
+                    : 'mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5'
+                }
+              >
+                {ACCOUNTING_NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    activeView === item.id ||
+                    (item.id === 'fin_ledger' &&
+                      (activeView === 'fin_income' ||
+                        activeView === 'fin_expense' ||
+                        activeView === 'fin_periods')) ||
+                    (item.id === 'fin_coa_journal' && activeView === 'fin_capital');
+                  const itemLabel = t.nav.sidebarItems[item.id];
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      title={itemLabel}
+                      aria-label={itemLabel}
+                      onClick={() => {
+                        onSelectView(item.id);
+                        onCloseMobile();
+                      }}
+                      className={`flex w-full items-center rounded-md py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                        isCompact ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                      } ${
+                        isActive
+                          ? 'bg-blue-700 text-white'
+                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          isActive ? 'text-white' : item.accentClass || 'text-slate-300'
+                        }`}
+                      />
+                      {!isCompact && <span className="truncate">{itemLabel}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PROJECT MANAGEMENT (Eksekusi Proyek & S-Curve) */}
+        {showPmGroup && (
+          <div>
+            <button
+              type="button"
+              onClick={() => toggleGroup('pm')}
+              aria-expanded={openGroups.pm}
+              title={t.nav.groups.pm}
+              aria-label={t.nav.groups.pm}
+              className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
+                isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+              } ${
+                isPmActive
+                  ? 'bg-slate-800 text-white'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span
+                className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}
+              >
+                <Briefcase className="h-4 w-4 shrink-0 text-blue-400" />
+                {!isCompact && <span className="truncate">{t.nav.groups.pm}</span>}
+              </span>
+              {!isCompact &&
+                (openGroups.pm ? (
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                ))}
+            </button>
+
+            {openGroups.pm && (
+              <div
+                className={
+                  isCompact
+                    ? 'mt-1 space-y-1'
+                    : 'mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5'
+                }
+              >
+                {PM_SUB_ITEMS.map((sub) => {
+                  const SubIcon = sub.icon;
+                  const active = activeView === sub.id;
+                  const subLabel = t.nav.sidebarItems[sub.id];
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      title={subLabel}
+                      aria-label={subLabel}
+                      onClick={() => {
+                        onSelectView(sub.id);
+                        onCloseMobile();
+                      }}
+                      className={`flex w-full items-center rounded-md py-2 text-left text-[11px] font-medium tracking-wide transition-colors ${
+                        isCompact ? 'justify-center px-2' : 'gap-2 px-2.5'
+                      } ${
+                        active
+                          ? 'bg-blue-700 text-white'
+                          : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                      }`}
+                    >
+                      <SubIcon className="h-3.5 w-3.5 shrink-0" />
+                      {!isCompact && <span className="truncate">{subLabel}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* KEPEGAWAIAN & SDM (Personnel & Payroll Hub) */}
+        {showHrItem && (
+          <div>
+            <button
+              type="button"
+              title={t.nav.sidebarItems.hr_payroll}
+              aria-label={t.nav.sidebarItems.hr_payroll}
+              onClick={() => {
+                onSelectView('hr_payroll');
+                onCloseMobile();
+              }}
+              className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
+                isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+              } ${
+                isHrActive
+                  ? 'bg-blue-700 text-white'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <span
+                className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}
+              >
+                <Users
+                  className={`h-4 w-4 shrink-0 ${
+                    isHrActive ? 'text-white' : 'text-indigo-400'
+                  }`}
+                />
+                {!isCompact && <span className="truncate">{t.nav.sidebarItems.hr_payroll}</span>}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {/* Daftar Portofolio Proyek (Collapsible) */}
+        {!isCompact && currentUser.role !== 'HR' && (
           <div className="pt-1 border-t border-slate-800/80">
             <button
               type="button"
@@ -735,31 +969,371 @@ export const Sidebar = memo(function Sidebar({
             )}
           </div>
         )}
-      </nav>
 
-      {/* Account & Actions Footer */}
-      {isCompact ? (
-        <div className="flex flex-col items-center gap-1.5 border-t border-slate-800 px-2 py-2.5">
+        {/* 5. Pengaturan Sistem / Maintenance (Dropdown) */}
+        <div
+          className="relative pt-1 border-t border-slate-800/80"
+          ref={isCompact ? compactMaintenanceRef : undefined}
+        >
           <button
             type="button"
-            onClick={onOpenAccountModal}
-            title={`${currentUser.fullName} (@${currentUser.username}) · ${t.nav.accountSettingsTitle}`}
-            aria-label={t.nav.accountSettingsTitle}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700 bg-slate-800 text-slate-200 transition-colors hover:bg-slate-700 hover:text-white"
+            onClick={() => {
+              if (isCompact) {
+                setCompactMaintenanceOpen((prev) => !prev);
+              } else {
+                toggleGroup('maintenance');
+              }
+            }}
+            aria-expanded={isCompact ? compactMaintenanceOpen : openGroups.maintenance}
+            title={t.nav.groups.maintenance}
+            className={`flex w-full items-center rounded-lg py-2 text-xs font-semibold tracking-wide transition-colors ${
+              isCompact ? 'justify-center px-2' : 'justify-between gap-2 px-3'
+            } ${
+              isMaintenanceActive || (isCompact ? compactMaintenanceOpen : openGroups.maintenance)
+                ? 'bg-slate-800 text-white'
+                : 'text-slate-200 hover:bg-slate-800 hover:text-white'
+            }`}
           >
-            <KeyRound className="h-3.5 w-3.5" />
-          </button>
-          {isAdmin && onOpenBackupModal && (
-            <button
-              type="button"
-              onClick={onOpenBackupModal}
-              title={t.common.backupJson}
-              aria-label={t.common.backupJson}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700 bg-slate-800 text-blue-300 transition-colors hover:bg-slate-700 hover:text-white"
+            <span
+              className={`flex items-center min-w-0 ${isCompact ? 'justify-center' : 'gap-2.5'}`}
             >
-              <FileJson className="h-3.5 w-3.5" />
-            </button>
+              <Settings2
+                className={`h-4 w-4 shrink-0 text-slate-300 ${
+                  syncingAll ? 'animate-spin' : ''
+                }`}
+              />
+              {!isCompact && <span className="truncate">{t.nav.groups.maintenance}</span>}
+            </span>
+            {!isCompact &&
+              (openGroups.maintenance ? (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+              ))}
+          </button>
+
+          {!isCompact && openGroups.maintenance && (
+            <div className="mt-1 ml-3 space-y-0.5 border-l border-slate-700/80 pl-2.5">
+              {perms.canCreatePendingUsers && (
+                <button
+                  type="button"
+                  title={t.nav.sidebarItems.user_management}
+                  aria-label={t.nav.sidebarItems.user_management}
+                  onClick={() => {
+                    onSelectView('user_management');
+                    onCloseMobile();
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                    activeView === 'user_management'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Users
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        activeView === 'user_management' ? 'text-white' : 'text-cyan-400'
+                      }`}
+                    />
+                    <span className="truncate">{t.nav.sidebarItems.user_management}</span>
+                  </span>
+                  {pendingAccountApprovals > 0 && (
+                    <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300 tabular-nums">
+                      {pendingAccountApprovals}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {isAdmin && onSyncAllModules && (
+                <button
+                  type="button"
+                  disabled={syncingAll}
+                  onClick={() => {
+                    void onSyncAllModules();
+                    onCloseMobile();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white disabled:opacity-60 whitespace-nowrap"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 shrink-0 text-emerald-400 ${
+                      syncingAll ? 'animate-spin' : ''
+                    }`}
+                  />
+                  <span className="truncate">
+                    {syncingAll ? t.common.syncing : t.common.syncAllModules}
+                  </span>
+                </button>
+              )}
+
+              {isAdmin && onOpenBackupModal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenBackupModal();
+                    onCloseMobile();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white whitespace-nowrap"
+                >
+                  <FileJson className="h-3.5 w-3.5 shrink-0 text-blue-400" />
+                  <span className="truncate">{t.common.backupJson}</span>
+                </button>
+              )}
+
+              {isAdmin && onOpenMigrationModal && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenMigrationModal();
+                    onCloseMobile();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white whitespace-nowrap"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+                  <span className="truncate">{t.finance.multiFormatMigration}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenAccountModal();
+                  onCloseMobile();
+                }}
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white whitespace-nowrap"
+              >
+                <KeyRound className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span className="truncate">{t.nav.accountSettingsTitle}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleFieldMode}
+                aria-pressed={fieldMode}
+                className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white whitespace-nowrap"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Smartphone
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      fieldMode ? 'text-amber-400' : 'text-slate-400'
+                    }`}
+                  />
+                  <span className="truncate">{t.common.fieldMode}</span>
+                </span>
+                <span
+                  className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                    fieldMode
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {fieldMode ? t.finance.compactModeStatusOn : t.finance.compactModeStatusOff}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleCompactMode}
+                aria-pressed={compactMode}
+                className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white whitespace-nowrap"
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  {compactMode ? (
+                    <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                  ) : (
+                    <ChevronsDownUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  )}
+                  <span className="truncate">{t.common.compactMode}</span>
+                </span>
+                <span
+                  className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                    compactMode
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {compactMode ? t.finance.compactModeStatusOn : t.finance.compactModeStatusOff}
+                </span>
+              </button>
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetDemo();
+                    onCloseMobile();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-950/50 hover:text-rose-200 whitespace-nowrap"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.common.resetDemo}</span>
+                </button>
+              )}
+            </div>
           )}
+
+          {isCompact && compactMaintenanceOpen && (
+            <div
+              role="menu"
+              className="fixed left-[78px] bottom-16 z-50 w-60 rounded-lg border border-slate-700 bg-slate-900 py-1.5 text-slate-100 shadow-xl"
+            >
+              <div className="border-b border-slate-800 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                {t.nav.groups.maintenance}
+              </div>
+              {perms.canCreatePendingUsers && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onSelectView('user_management');
+                    setCompactMaintenanceOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-800"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Users className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
+                    <span className="truncate">{t.nav.sidebarItems.user_management}</span>
+                  </span>
+                  {pendingAccountApprovals > 0 && (
+                    <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-300">
+                      {pendingAccountApprovals}
+                    </span>
+                  )}
+                </button>
+              )}
+              {isAdmin && onSyncAllModules && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={syncingAll}
+                  onClick={() => {
+                    void onSyncAllModules();
+                    setCompactMaintenanceOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-800 disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 shrink-0 text-emerald-400 ${
+                      syncingAll ? 'animate-spin' : ''
+                    }`}
+                  />
+                  <span className="truncate">
+                    {syncingAll ? t.common.syncing : t.common.syncAllModules}
+                  </span>
+                </button>
+              )}
+              {isAdmin && onOpenBackupModal && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onOpenBackupModal();
+                    setCompactMaintenanceOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-800"
+                >
+                  <FileJson className="h-3.5 w-3.5 shrink-0 text-blue-400" />
+                  <span className="truncate">{t.common.backupJson}</span>
+                </button>
+              )}
+              {isAdmin && onOpenMigrationModal && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onOpenMigrationModal();
+                    setCompactMaintenanceOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-800"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+                  <span className="truncate">{t.finance.multiFormatMigration}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onOpenAccountModal();
+                  setCompactMaintenanceOpen(false);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-800"
+              >
+                <KeyRound className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                <span className="truncate">{t.nav.accountSettingsTitle}</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  toggleFieldMode();
+                  setCompactMaintenanceOpen(false);
+                }}
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-800"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Smartphone
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      fieldMode ? 'text-amber-400' : 'text-slate-400'
+                    }`}
+                  />
+                  <span className="truncate">{t.common.fieldMode}</span>
+                </span>
+                <span
+                  className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                    fieldMode ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {fieldMode ? t.finance.compactModeStatusOn : t.finance.compactModeStatusOff}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  toggleCompactMode();
+                  setCompactMaintenanceOpen(false);
+                }}
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium hover:bg-slate-800"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {compactMode ? (
+                    <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-slate-300" />
+                  ) : (
+                    <ChevronsDownUp className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  )}
+                  <span className="truncate">{t.common.compactMode}</span>
+                </span>
+                <span
+                  className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                    compactMode ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {compactMode ? t.finance.compactModeStatusOn : t.finance.compactModeStatusOff}
+                </span>
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    onResetDemo();
+                    setCompactMaintenanceOpen(false);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-medium text-rose-300 hover:bg-rose-950/60"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{t.common.resetDemo}</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </nav>
+
+      {/* Account & Logout Footer */}
+      {isCompact ? (
+        <div className="flex flex-col items-center gap-1.5 border-t border-slate-800 px-2 py-2.5">
           <button
             type="button"
             onClick={onLogout}
@@ -769,20 +1343,9 @@ export const Sidebar = memo(function Sidebar({
           >
             <LogOut className="h-3.5 w-3.5" />
           </button>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={onResetDemo}
-              title={t.common.resetStandardData}
-              aria-label={t.common.resetStandardData}
-              className="flex h-8 w-8 items-center justify-center rounded-md border border-slate-700 text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-          )}
         </div>
       ) : (
-        <div className="border-t border-slate-800 px-4 py-2.5 space-y-2">
+        <div className="border-t border-slate-800 px-4 py-2.5">
           <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
             <div className="min-w-0">
               <div className="truncate text-xs font-semibold text-white">{currentUser.fullName}</div>
@@ -815,36 +1378,6 @@ export const Sidebar = memo(function Sidebar({
               </button>
             </div>
           </div>
-
-          {isAdmin && (
-            <div className="grid grid-cols-2 gap-1.5">
-              {onOpenBackupModal && (
-                <button
-                  type="button"
-                  title={t.common.backupJson}
-                  onClick={() => {
-                    onOpenBackupModal();
-                    onCloseMobile();
-                  }}
-                  className="flex min-w-0 items-center justify-center gap-1 rounded-lg border border-blue-800/80 bg-blue-950/50 px-2 py-1.5 text-[11px] font-medium text-blue-200 transition-colors hover:bg-blue-900/60 hover:text-white whitespace-nowrap"
-                >
-                  <FileJson className="h-3 w-3 shrink-0" />
-                  <span className="truncate">{t.common.backupJson}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                title={t.common.resetDemo}
-                onClick={onResetDemo}
-                className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border border-slate-700 px-2 py-1.5 text-[11px] font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white whitespace-nowrap ${
-                  onOpenBackupModal ? '' : 'col-span-2'
-                }`}
-              >
-                <RotateCcw className="h-3 w-3 shrink-0" />
-                <span className="truncate">{t.common.resetDemo}</span>
-              </button>
-            </div>
-          )}
         </div>
       )}
     </div>

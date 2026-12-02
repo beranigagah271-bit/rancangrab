@@ -23,6 +23,7 @@ interface ProjectAlertsPanelProps {
   title?: string;
   subtitle?: string;
   hideIfEmpty?: boolean;
+  defaultOpen?: boolean;
   onSelectAlertTarget?: (projectId: string, view: ActiveView) => void;
 }
 
@@ -38,6 +39,7 @@ export function ProjectAlertsPanel({
   title,
   subtitle,
   hideIfEmpty = false,
+  defaultOpen,
   onSelectAlertTarget,
 }: ProjectAlertsPanelProps) {
   const { t } = useLanguage();
@@ -157,7 +159,7 @@ export function ProjectAlertsPanel({
         />
       }
       summaryText={t.dashboard.alertsPanel.summaryText(scopedAlerts.length, criticalCount)}
-      defaultOpen={scopedAlerts.length > 0}
+      defaultOpen={defaultOpen ?? scopedAlerts.length > 0}
       collapseInCompact={true}
       headerExtra={headerControls}
     >
@@ -166,7 +168,7 @@ export function ProjectAlertsPanel({
           {t.dashboard.alertsPanel.emptyScope}
         </div>
       ) : (
-        <div className="max-h-[360px] divide-y divide-slate-100 overflow-y-auto scroll-thin">
+        <div className="max-h-[380px] space-y-3 overflow-y-auto p-4 scroll-thin">
           {filteredAlerts.map((alert) => {
             const isCritical = alert.severity === 'critical';
             const isBudget = BUDGET_TYPES.includes(alert.alertType);
@@ -175,8 +177,10 @@ export function ProjectAlertsPanel({
             return (
               <div
                 key={alert.id}
-                className={`p-4 sm:px-5 ${
-                  isCritical ? 'bg-red-50/40' : 'bg-amber-50/35'
+                className={`rounded-r-lg border-l-4 p-3.5 ${
+                  isCritical
+                    ? 'border-rose-500 bg-rose-50'
+                    : 'border-amber-500 bg-amber-50'
                 }`}
               >
                 <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-start">
@@ -253,7 +257,7 @@ export function ProjectAlertsPanel({
                       <button
                         type="button"
                         onClick={() => onSelectAlertTarget(alert.projectId, alert.targetView)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
+                        className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 whitespace-nowrap"
                       >
                         {t.dashboard.alertsPanel.followUpBtn}
                         <ArrowRight className="h-3.5 w-3.5" />

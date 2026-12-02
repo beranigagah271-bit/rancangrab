@@ -12,9 +12,10 @@ import type {
 } from '../types/rab.ts';
 
 export function isApprovedRecord(
-  item?: { approvalStatus?: DualControlStatus } | null,
+  item?: { approvalStatus?: DualControlStatus; isPipelineDraft?: boolean } | null,
 ): boolean {
   if (!item) return false;
+  if (item.isPipelineDraft) return false;
   return !item.approvalStatus || item.approvalStatus === 'approved';
 }
 
@@ -1132,3 +1133,144 @@ export function syncProjectSCurveWithWbs(
     sCurve: nextSCurve,
   };
 }
+
+export function applyTargetProgressToProjectWbs(
+  project: RabProject,
+  targetProgressPercent: number,
+  unitPrices: UnitPriceItem[],
+  ahspRecipes: AhspRecipe[],
+  preferredPeriodId?: string,
+): {
+  updatedProject: RabProject;
+  previousProgressPercent: number;
+  appliedProgressPercent: number;
+  targetPeriodId: string;
+  targetPeriodLabel: string;
+} {
+  const clampedTarget = Math.round(Math.min(100, Math.max(0, targetProgressPercent)) * 10) / 10;
+  const beforeSummary = computeProjectSummary(project, unitPrices, ahspRecipes);
+  const currentPercent =
+    beforeSummary.subtotalBudget > 0
+      ? Math.round(beforeSummary.physicalProgressPercent * 10) / 10
+      : Math.round(
+          (project.sCurve.filter((p) => p.earnedPercent > 0).slice(-1)[0]?.earnedPercent ?? 0) * 10,
+        ) / 10;
+
+  let nextDivisions = project.divisions;
+  if (beforeSummary.subtotalBudget > 0 && project.divisions.length > 0) {
+    if (clampedTarget <= 0) {
+      nextDivisions = project.divisions.map((div) => ({
+        ...div,
+        items: div.items.map((item) => ({ ...item, physicalProgress: 0 })),
+      }));
+    } else if (clampedTarget >= 100) {
+      nextDivisions = project.divisions.map((div) => ({
+        ...div,
+        items: div.items.map((item) => ({ ...item, physicalProgress: 100 })),
+      }));
+    } else if (clampedTarget > beforeSummary.physicalProgressPercent) {
+      const targetEv = beforeSummary.subtotalBudget * (clampedTarget / 100);
+      const deltaEv = Math.max(0, targetEv - beforeSummary.totalEarnedValue);
+      const remBudget = Math.max(0, beforeSummary.subtotalBudget - beforeSummary.totalEarnedValue);
+      const alpha = remBudget > 0 ? Math.min(1, deltaEv / remBudget) : 0;
+      nextDivisions = project.divisions.map((div) => ({
+        ...div,
+        items: div.items.map((item) => {
+          const nextProg = item.physicalProgress + (100 - item.physicalProgress) * alpha;
+          return {
+            ...item,
+            physicalProgress: Math.round(Math.min(100, Math.max(0, nextProg)) * 10) / 10,
+          };
+        }),
+      }));
+    } else if (clampedTarget < beforeSummary.physicalProgressPercent) {
+      const scale =
+        beforeSummary.physicalProgressPercent > 0
+          ? clampedTarget / beforeSummary.physicalProgressPercent
+          : 0;
+      nextDivisions = project.divisions.map((div) => ({
+        ...div,
+        items: div.items.map((item) => ({
+          ...item,
+          physicalProgress: Math.round(Math.min(100, Math.max(0, item.physicalProgress * scale)) * 10) / 10,
+        })),
+      }));
+    }
+  }
+
+  const withUpdatedWbs: RabProject = {
+    ...project,
+    divisions: nextDivisions,
+  };
+  const afterSummary = computeProjectSummary(withUpdatedWbs, unitPrices, ahspRecipes);
+  const appliedProgressPercent =
+    afterSummary.subtotalBudget > 0
+      ? Math.round(afterSummary.physicalProgressPercent * 10) / 10
+      : clampedTarget;
+  const totalActual = Math.round(afterSummary.totalActualCost);
+
+  let nextSCurve = [...(project.sCurve || [])];
+  if (nextSCurve.length === 0) {
+    const newPeriodId = `sc-daily-${Date.now()}`;
+    nextSCurve = [
+      {
+        id: newPeriodId,
+        periodLabel: 'P1',
+        plannedPercent: appliedProgressPercent,
+        earnedPercent: appliedProgressPercent,
+        actualCost: totalActual,
+      },
+    ];
+    return {
+      updatedProject: {
+        ...withUpdatedWbs,
+        sCurve: nextSCurve,
+      },
+      previousProgressPercent: currentPercent,
+      appliedProgressPercent,
+      targetPeriodId: newPeriodId,
+      targetPeriodLabel: 'P1',
+    };
+  }
+
+  let targetIdx = -1;
+  if (preferredPeriodId) {
+    targetIdx = nextSCurve.findIndex((p) => p.id === preferredPeriodId);
+  }
+  if (targetIdx === -1) {
+    if (project.status === 'Selesai') {
+      targetIdx = nextSCurve.length - 1;
+    } else {
+      for (let i = nextSCurve.length - 1; i >= 0; i--) {
+        if (nextSCurve[i].earnedPercent > 0 || nextSCurve[i].actualCost > 0) {
+          targetIdx = i;
+          break;
+        }
+      }
+      if (targetIdx === -1) targetIdx = 0;
+    }
+  }
+
+  const targetPeriod = nextSCurve[targetIdx];
+  nextSCurve = nextSCurve.map((p, idx) =>
+    idx === targetIdx
+      ? {
+          ...p,
+          earnedPercent: appliedProgressPercent,
+          ...(afterSummary.subtotalBudget > 0 ? { actualCost: totalActual } : {}),
+        }
+      : p,
+  );
+
+  return {
+    updatedProject: {
+      ...withUpdatedWbs,
+      sCurve: nextSCurve,
+    },
+    previousProgressPercent: currentPercent,
+    appliedProgressPercent,
+    targetPeriodId: targetPeriod.id,
+    targetPeriodLabel: targetPeriod.periodLabel,
+  };
+}
+

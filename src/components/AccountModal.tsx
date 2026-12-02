@@ -343,9 +343,9 @@ export function AccountModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="account-modal-title"
-        className="w-full max-w-2xl rounded-lg border border-slate-200 bg-white shadow-xl"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 id="account-modal-title" className="text-base font-semibold text-slate-900">
               {am.title}
@@ -365,7 +365,7 @@ export function AccountModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <div className="flex-1 space-y-5 overflow-y-auto scroll-thin p-6">
           {isAdmin && (
             <div className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1" role="tablist">
               <button
@@ -437,6 +437,8 @@ export function AccountModal({
                 </div>
                 {currentUser.role === 'Administrator' ? (
                   <p className="leading-relaxed">{am.roleDescAdmin}</p>
+                ) : currentUser.role === 'HR' ? (
+                  <p className="leading-relaxed">{am.roleDescHr}</p>
                 ) : currentUser.role === 'Estimator' ? (
                   <p className="leading-relaxed">{am.roleDescEstimator}</p>
                 ) : (
@@ -564,6 +566,7 @@ export function AccountModal({
                   >
                     <option value="Estimator">{am.roleEstimatorLabel}</option>
                     <option value="Project Manager">{am.rolePmLabel}</option>
+                    <option value="HR">{am.roleHrLabel}</option>
                   </select>
                   <input
                     type="password"
@@ -585,14 +588,14 @@ export function AccountModal({
                 </div>
               </form>
 
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full border-collapse text-left text-xs text-slate-700">
+              <div className="overflow-x-auto scroll-thin rounded-lg border border-slate-200">
+                <table className="min-w-[540px] w-full border-collapse text-left text-xs text-slate-700">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
                     <tr>
-                      <th className="px-3.5 py-2.5">{am.colNameUsername}</th>
-                      <th className="px-3.5 py-2.5">{am.colRole}</th>
-                      <th className="px-3.5 py-2.5">{am.colStatus}</th>
-                      <th className="px-3.5 py-2.5 text-right">{am.colAction}</th>
+                      <th className="min-w-[180px] px-3.5 py-2.5">{am.colNameUsername}</th>
+                      <th className="min-w-[130px] px-3.5 py-2.5">{am.colRole}</th>
+                      <th className="min-w-[120px] px-3.5 py-2.5">{am.colStatus}</th>
+                      <th className="min-w-[90px] px-3.5 py-2.5 text-right">{am.colAction}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -799,15 +802,15 @@ export function AccountModal({
               </div>
 
               {/* RBAC Matrix Reference */}
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <div className="overflow-x-auto scroll-thin rounded-lg border border-slate-200">
                 <div className="border-b border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800">
                   {am.rbacMatrixTitle}
                 </div>
-                <table className="w-full border-collapse text-left text-xs text-slate-700">
+                <table className="min-w-[540px] w-full border-collapse text-left text-xs text-slate-700">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
                     <tr>
-                      <th className="px-3.5 py-2">{am.rbacColRole}</th>
-                      <th className="px-3.5 py-2">{am.rbacColAuthority}</th>
+                      <th className="min-w-[140px] px-3.5 py-2">{am.rbacColRole}</th>
+                      <th className="min-w-[340px] px-3.5 py-2">{am.rbacColAuthority}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-slate-700">
@@ -828,6 +831,12 @@ export function AccountModal({
                         {t.domain.userRoles['Project Manager']}
                       </td>
                       <td className="px-3.5 py-2 leading-relaxed">{am.rbacPmFull}</td>
+                    </tr>
+                    <tr>
+                      <td className="px-3.5 py-2 font-semibold text-slate-900 whitespace-nowrap">
+                        {t.domain.userRoles.HR}
+                      </td>
+                      <td className="px-3.5 py-2 leading-relaxed">{am.rbacHrFull}</td>
                     </tr>
                   </tbody>
                 </table>

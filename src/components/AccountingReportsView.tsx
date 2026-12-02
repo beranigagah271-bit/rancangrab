@@ -1,5 +1,6 @@
 import {
   Download,
+  FileSpreadsheet,
   Filter,
   Printer,
   RotateCcw,
@@ -8,6 +9,7 @@ import { memo, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext.tsx';
 import type {
   AccountingPeriodType,
+  AuthUser,
   CompanyAccountingState,
   ExpenseCategory,
   RabProject,
@@ -18,6 +20,8 @@ import {
   PERIOD_TYPE_LIST,
   derivePeriodKeyAndLabel,
   exportCsvRows,
+  exportExcelWorkbook,
+  generateCorporateDocRef,
   resolveExpenseBudgetStatus,
 } from '../utils/accounting.ts';
 import {
@@ -27,12 +31,14 @@ import {
   isApprovedRecord,
 } from '../utils/calculations.ts';
 import { CollapsibleSection } from './CollapsibleSection.tsx';
+import { CorporateLetterhead, CorporateSignatureBlock } from './CorporateReportHeader.tsx';
 
 interface AccountingReportsViewProps {
   accounting: CompanyAccountingState;
   projects: RabProject[];
   portfolioSummaries: ComputedProjectSummary[];
   accountingSummary: AccountingSummary;
+  currentUser?: AuthUser;
 }
 
 export const AccountingReportsView = memo(function AccountingReportsView({
@@ -40,9 +46,11 @@ export const AccountingReportsView = memo(function AccountingReportsView({
   projects,
   portfolioSummaries,
   accountingSummary: balanceSummary,
+  currentUser,
 }: AccountingReportsViewProps) {
-  const { t, language } = useLanguage();
+  const { t, language, intlLocale } = useLanguage();
   const rep = t.accountingExtra.reports;
+  const cr = t.corporateReport;
 
   const monthOptions = useMemo(
     () => [
@@ -267,11 +275,192 @@ export const AccountingReportsView = memo(function AccountingReportsView({
 
   const overallBudgetStatus = resolveExpenseBudgetStatus(totals.expBudget, totals.expRealized);
 
+  const periodScopeText = useMemo(() => {
+    const parts: string[] = [];
+    if (dateFrom || dateTo) {
+      parts.push(`${dateFrom || '...'} → ${dateTo || '...'}`);
+    } else if (yearFilter !== 'all' || monthFilter !== 'all') {
+      parts.push(`${yearFilter === 'all' ? '*' : yearFilter}-${monthFilter === 'all' ? '*' : monthFilter}`);
+    }
+    if (periodFilter !== 'all') {
+      parts.push(t.domain.periodTypes[periodFilter]);
+    }
+    if (categoryFilter !== 'all') {
+      parts.push(
+        categoryFilter === 'modal'
+          ? rep.onlyInitialCapital
+          : categoryFilter === 'pemasukan'
+            ? rep.onlyIncome
+            : t.domain.expenseCategories[categoryFilter],
+      );
+    }
+    return parts.length > 0 ? parts.join(' · ') : rep.allBooksAndCategories;
+  }, [categoryFilter, dateFrom, dateTo, monthFilter, periodFilter, rep, t.domain, yearFilter]);
+
+  const documentRef = useMemo(
+    () =>
+      generateCorporateDocRef(
+        'RPT',
+        yearFilter !== 'all' ? yearFilter : 'ALL',
+        activeReportTab.toUpperCase(),
+      ),
+    [yearFilter, activeReportTab],
+  );
+  const printedAt = new Date().toLocaleString(intlLocale);
+  const makerName = currentUser?.fullName || 'Tim Keuangan & Proyek';
+  const makerUsername = currentUser?.username;
+  const makerRole = currentUser
+    ? t.domain.userRoles[currentUser.role] || currentUser.role
+    : 'Finance / Maker';
+
+  const handleExportOfficialExcel = () => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    const catHeaders = [
+      rep.colCategory9,
+      rep.colTrx,
+      rep.colBudgetAllocated,
+      rep.colActualRealized,
+      rep.colRemainingOver,
+      rep.colAbsorptionPct,
+      rep.colBudgetStatus,
+    ];
+    const catRows: (string | number)[][] = [
+      ...categoryComparison.map((row) => [
+        row.label,
+        row.count,
+        Math.round(row.budget),
+        Math.round(row.realized),
+        Math.round(row.variance),
+        `${row.pct.toFixed(1)}%`,
+        t.domain.expenseBudgetStatuses[row.status] || row.status,
+      ]),
+      [
+        rep.totalAllCategories,
+        filteredExpenses.length,
+        Math.round(totals.expBudget),
+        Math.round(totals.expRealized),
+        Math.round(totals.expVariance),
+        totals.expBudget > 0 ? `${((totals.expRealized / totals.expBudget) * 100).toFixed(1)}%` : '0.0%',
+        t.domain.expenseBudgetStatuses[overallBudgetStatus] || overallBudgetStatus,
+      ],
+    ];
+
+    const projHeaders = [
+      rep.colRabCode,
+      rep.colProjectName,
+      rep.colRabBudgetPpn,
+      rep.colWbsActual,
+      rep.colLedgerExpenseShort,
+      rep.colLedgerIncomeShort,
+      rep.colGapShort,
+      rep.colAbsorptionPct,
+      rep.colStatus,
+    ];
+    const projRows: (string | number)[][] = projectRabComparison.map((p) => [
+      p.code,
+      p.name,
+      Math.round(p.rabBudget),
+      Math.round(p.rabRecordedActual),
+      Math.round(p.accountingExpenseActual),
+      Math.round(p.accountingIncomeRealized),
+      Math.round(p.syncGap),
+      `${p.pct.toFixed(1)}%`,
+      t.domain.expenseBudgetStatuses[p.status] || p.status,
+    ]);
+
+    const ledgerRows: (string | number)[][] = [];
+    for (const c of filteredCapitals) {
+      ledgerRows.push([
+        c.date,
+        rep.bookCapital,
+        c.referenceNo,
+        t.domain.capitalSources[c.sourceType] || c.sourceType,
+        `${c.contributorName} — ${c.description}`,
+        '-',
+        0,
+        Math.round(c.amount),
+        Math.round(c.amount),
+        rep.statusRecorded,
+      ]);
+    }
+    for (const i of filteredIncomes) {
+      ledgerRows.push([
+        i.date,
+        rep.bookIncome,
+        i.transactionNo,
+        i.source,
+        i.description,
+        `${t.domain.periodTypes[i.periodType]} (${i.periodLabel || derivePeriodKeyAndLabel(i.date, i.periodType, language).label})`,
+        Math.round(i.budgetAmount),
+        Math.round(i.realizedAmount),
+        Math.round(i.realizedAmount - i.budgetAmount),
+        t.domain.incomePaymentStatuses[i.paymentStatus] || i.paymentStatus,
+      ]);
+    }
+    for (const e of filteredExpenses) {
+      const expStatus = resolveExpenseBudgetStatus(e.budgetAmount, e.realizedAmount);
+      ledgerRows.push([
+        e.date,
+        rep.bookExpense,
+        e.receiptNo,
+        t.domain.expenseCategories[e.category],
+        e.description,
+        `${t.domain.periodTypes[e.periodType]} (${e.periodLabel || derivePeriodKeyAndLabel(e.date, e.periodType, language).label})`,
+        Math.round(e.budgetAmount),
+        Math.round(e.realizedAmount),
+        Math.round(e.budgetAmount - e.realizedAmount),
+        t.domain.expenseBudgetStatuses[expStatus] || expStatus,
+      ]);
+    }
+    ledgerRows.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+
+    exportExcelWorkbook(
+      [
+        { sheetName: cr.reportsSheetCategories, headers: catHeaders, rows: catRows },
+        { sheetName: cr.reportsSheetProjects, headers: projHeaders, rows: projRows },
+        { sheetName: cr.reportsSheetLedger, headers: rep.csvHeaders10, rows: ledgerRows },
+      ],
+      `RancangRAB_Rekap_Korporasi_${today}.xlsx`,
+      {
+        companyName: accounting.companyName || 'PT RancangRAB Konstruksi Enterprise',
+        reportTitle: cr.reportsDocTitle,
+        documentRef,
+        periodOrScope: periodScopeText,
+        printedAt,
+        makerLabel: `${makerName}${makerUsername ? ` (@${makerUsername})` : ''} · ${makerRole}`,
+        checkerLabel: `${cr.directorRoleLabel} / Checker`,
+        approvalStatusLabel: cr.verificationBadgeApproved,
+        labels: {
+          docRef: cr.docRefLabel,
+          scope: cr.scopePeriodLabel,
+          printedAt: cr.printedAtLabel,
+          makerCheckerHeader: cr.makerCheckerSectionTitle,
+          makerBy: cr.makerBoxTitle,
+          checkerBy: cr.checkerBoxTitle,
+          auditNote: cr.auditNotePrefix,
+          signatureLine: cr.digitalParafPlaceholder,
+        },
+      },
+    );
+  };
+
   return (
     <div className="space-y-6">
+      <CorporateLetterhead
+        printOnly
+        companyName={accounting.companyName || 'PT RancangRAB Konstruksi Enterprise'}
+        docTitle={cr.reportsDocTitle}
+        documentRef={documentRef}
+        scopeOrPeriod={periodScopeText}
+        revisionOrRef={activeReportTab.toUpperCase()}
+        printedAt={printedAt}
+        verificationStatus="approved"
+      />
+
       {/* Header & Multi-Criteria Filter Panel */}
       <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center no-print">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
               <Filter className="h-4 w-4" />
@@ -287,15 +476,23 @@ export const AccountingReportsView = memo(function AccountingReportsView({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               {rep.resetFilterBtn}
             </button>
             <button
               type="button"
+              onClick={handleExportOfficialExcel}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-800 whitespace-nowrap"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              {cr.exportOfficialExcelBtn}
+            </button>
+            <button
+              type="button"
               onClick={handleExportReportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               {t.common.exportCsv}
@@ -312,35 +509,35 @@ export const AccountingReportsView = memo(function AccountingReportsView({
         </div>
 
         {/* Filter Controls */}
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 no-print">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 no-print">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">
               {rep.dateFromLabel}
             </label>
             <input
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="w-full rounded-md border border-slate-200 px-3 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">
               {rep.dateToLabel}
             </label>
             <input
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="w-full rounded-md border border-slate-200 px-3 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">{rep.monthLabel}</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">{rep.monthLabel}</label>
             <select
               value={monthFilter}
               onChange={(e) => setMonthFilter(e.target.value)}
-              className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
             >
               {monthOptions.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -350,11 +547,11 @@ export const AccountingReportsView = memo(function AccountingReportsView({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">{rep.yearLabel}</label>
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">{rep.yearLabel}</label>
             <select
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value)}
-              className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
             >
               <option value="all">{rep.filterAllYears}</option>
               {availableYears.map((y) => (
@@ -365,7 +562,7 @@ export const AccountingReportsView = memo(function AccountingReportsView({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">
               {rep.periodFilterLabel}
             </label>
             <select
@@ -373,7 +570,7 @@ export const AccountingReportsView = memo(function AccountingReportsView({
               onChange={(e) =>
                 setPeriodFilter(e.target.value as 'all' | AccountingPeriodType)
               }
-              className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
             >
               <option value="all">{rep.allPeriodTypes}</option>
               {PERIOD_TYPE_LIST.map((p) => (
@@ -384,7 +581,7 @@ export const AccountingReportsView = memo(function AccountingReportsView({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
+            <label className="mb-1.5 block text-xs font-medium text-slate-700">
               {rep.categoryFilterLabel}
             </label>
             <select
@@ -394,7 +591,7 @@ export const AccountingReportsView = memo(function AccountingReportsView({
                   e.target.value as 'all' | 'modal' | 'pemasukan' | ExpenseCategory,
                 )
               }
-              className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
             >
               <option value="all">{rep.allBooksAndCategories}</option>
               <option value="modal">{rep.onlyInitialCapital}</option>
@@ -409,47 +606,53 @@ export const AccountingReportsView = memo(function AccountingReportsView({
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="min-w-0 rounded-lg border border-indigo-200 bg-indigo-50/50 p-4">
             <div className="truncate text-xs font-medium text-indigo-900" title={rep.kpiCapitalTitle}>
               {rep.kpiCapitalTitle}
             </div>
-            <div className="mt-1 font-mono text-lg font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
+            <div className="mt-1.5 font-mono text-lg font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
               {formatIDR(totals.cap, language)}
             </div>
-            <div className="mt-0.5 leading-relaxed font-mono text-[11px] text-indigo-800">
+            <div className="mt-1 leading-relaxed font-mono text-[11px] text-indigo-800">
               {rep.kpiCapSourcesBreakdown}
             </div>
           </div>
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
-            <div className="text-xs font-medium text-emerald-900">{rep.kpiIncomeTitle}</div>
-            <div className="mt-1 font-mono text-lg font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
+          <div className="min-w-0 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+            <div className="truncate text-xs font-medium text-emerald-900" title={rep.kpiIncomeTitle}>
+              {rep.kpiIncomeTitle}
+            </div>
+            <div className="mt-1.5 font-mono text-lg font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
               {formatIDR(totals.incRealized, language)}
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-emerald-800 tabular-nums whitespace-nowrap">
+            <div className="mt-1 font-mono text-[11px] text-emerald-800 tabular-nums whitespace-nowrap">
               {rep.kpiBudgetPrefix2} {formatIDR(totals.incBudget, language)}
             </div>
           </div>
-          <div className="rounded-lg border border-rose-200 bg-rose-50/60 p-4">
-            <div className="text-xs font-medium text-rose-900">{rep.kpiExpenseTitle}</div>
-            <div className="mt-1 font-mono text-lg font-semibold text-rose-950 tabular-nums whitespace-nowrap">
+          <div className="min-w-0 rounded-lg border border-rose-200 bg-rose-50/60 p-4">
+            <div className="truncate text-xs font-medium text-rose-900" title={rep.kpiExpenseTitle}>
+              {rep.kpiExpenseTitle}
+            </div>
+            <div className="mt-1.5 font-mono text-lg font-semibold text-rose-950 tabular-nums whitespace-nowrap">
               {formatIDR(totals.expRealized, language)}
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-rose-800 tabular-nums whitespace-nowrap">
+            <div className="mt-1 font-mono text-[11px] text-rose-800 tabular-nums whitespace-nowrap">
               {rep.kpiBudgetPrefix2} {formatIDR(totals.expBudget, language)}
             </div>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="text-xs font-medium text-slate-600">{rep.kpiExpVarianceTitle}</div>
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="truncate text-xs font-medium text-slate-600" title={rep.kpiExpVarianceTitle}>
+              {rep.kpiExpVarianceTitle}
+            </div>
             <div
-              className={`mt-1 font-mono text-lg font-semibold tabular-nums whitespace-nowrap ${
+              className={`mt-1.5 font-mono text-lg font-semibold tabular-nums whitespace-nowrap ${
                 totals.expVariance >= 0 ? 'text-emerald-700' : 'text-rose-700'
               }`}
             >
               {totals.expVariance >= 0 ? `${rep.remainingPrefix} ` : `${rep.overPrefix} `}
               {formatIDR(Math.abs(totals.expVariance), language)}
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+            <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
               {rep.netBalancePrefix} {formatIDR(totals.netBalance, language)}
             </div>
           </div>
@@ -469,43 +672,43 @@ export const AccountingReportsView = memo(function AccountingReportsView({
         )}
         bodyClassName="p-4"
       >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="text-xs font-medium text-slate-600">{rep.balanceEquityTitle}</div>
-            <div className="mt-1 font-mono text-base font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="truncate text-xs font-medium text-slate-600">{rep.balanceEquityTitle}</div>
+            <div className="mt-1.5 font-mono text-base font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
               {formatIDR(balanceSummary.totalInitialCapital, language)}
             </div>
-            <div className="mt-0.5 text-[11px] text-slate-500">{rep.kpiCapEquitiesFormula}</div>
+            <div className="mt-1 text-[11px] text-slate-500">{rep.kpiCapEquitiesFormula}</div>
           </div>
 
-          <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
-            <div className="text-xs font-medium text-blue-900">{rep.balanceLoanTitle}</div>
-            <div className="mt-1 font-mono text-base font-semibold text-blue-950 tabular-nums whitespace-nowrap">
+          <div className="min-w-0 rounded-lg border border-blue-200 bg-blue-50/50 p-4">
+            <div className="truncate text-xs font-medium text-blue-900">{rep.balanceLoanTitle}</div>
+            <div className="mt-1.5 font-mono text-base font-semibold text-blue-950 tabular-nums whitespace-nowrap">
               {formatIDR(balanceSummary.loanLedgerOutstanding, language)}
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-blue-800 tabular-nums whitespace-nowrap">
+            <div className="mt-1 font-mono text-[11px] text-blue-800 tabular-nums whitespace-nowrap">
               {rep.remainingPlafondPrefix}{' '}
               {formatIDR(balanceSummary.loanLedgerAvailablePlafond, language)}
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-            <div className="text-xs font-medium text-slate-600">{rep.derRatioLabel}</div>
-            <div className="mt-1 font-mono text-base font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <div className="truncate text-xs font-medium text-slate-600">{rep.derRatioLabel}</div>
+            <div className="mt-1.5 font-mono text-base font-semibold text-slate-900 tabular-nums whitespace-nowrap">
               {balanceSummary.debtToEquityRatio.toFixed(2)}x (
               {(balanceSummary.debtToEquityRatio * 100).toFixed(1)}%)
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+            <div className="mt-1 font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
               {rep.totalFundingPrefix} {formatIDR(balanceSummary.totalFundingEquityAndDebt, language)}
             </div>
           </div>
 
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
-            <div className="text-xs font-medium text-emerald-900">{rep.combinedCashTitle}</div>
-            <div className="mt-1 font-mono text-base font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
+          <div className="min-w-0 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+            <div className="truncate text-xs font-medium text-emerald-900">{rep.combinedCashTitle}</div>
+            <div className="mt-1.5 font-mono text-base font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
               {formatIDR(balanceSummary.currentCashBalance, language)}
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-emerald-800 tabular-nums whitespace-nowrap">
+            <div className="mt-1 font-mono text-[11px] text-emerald-800 tabular-nums whitespace-nowrap">
               {rep.plusPlafondPrefix}{' '}
               {formatIDR(balanceSummary.combinedAvailableLiquidity, language)}
             </div>
@@ -555,22 +758,22 @@ export const AccountingReportsView = memo(function AccountingReportsView({
           bodyClassName="p-0"
         >
           <div className="max-h-[380px] overflow-x-auto overflow-y-auto scroll-thin">
-            <table className="w-full border-collapse text-left text-xs text-slate-700">
+            <table className="w-full min-w-[880px] border-collapse text-left text-xs text-slate-700">
               <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                  <th className="px-4 py-3 text-left">{rep.colCategory9}</th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">{rep.colTrx}</th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">
+                  <th className="min-w-[190px] px-4 py-3 text-left">{rep.colCategory9}</th>
+                  <th className="min-w-[72px] px-3 py-3 text-right whitespace-nowrap">{rep.colTrx}</th>
+                  <th className="min-w-[130px] px-3 py-3 text-right whitespace-nowrap">
                     {rep.colBudgetAllocated}
                   </th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">
+                  <th className="min-w-[130px] px-3 py-3 text-right whitespace-nowrap">
                     {rep.colActualRealized}
                   </th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">
+                  <th className="min-w-[130px] px-3 py-3 text-right whitespace-nowrap">
                     {rep.colRemainingOver}
                   </th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">{rep.colAbsorptionPct}</th>
-                  <th className="px-4 py-3 text-left whitespace-nowrap">{rep.colBudgetStatus}</th>
+                  <th className="min-w-[92px] px-3 py-3 text-right whitespace-nowrap">{rep.colAbsorptionPct}</th>
+                  <th className="min-w-[130px] px-4 py-3 text-left whitespace-nowrap">{rep.colBudgetStatus}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -673,24 +876,24 @@ export const AccountingReportsView = memo(function AccountingReportsView({
           bodyClassName="p-0"
         >
           <div className="max-h-[380px] overflow-x-auto overflow-y-auto scroll-thin">
-            <table className="w-full border-collapse text-left text-xs text-slate-700">
+            <table className="w-full min-w-[1080px] border-collapse text-left text-xs text-slate-700">
               <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                  <th className="px-4 py-3 text-left whitespace-nowrap">{rep.colRabCode}</th>
-                  <th className="px-3 py-3 text-left">{rep.colProjectName}</th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">
+                  <th className="min-w-[120px] px-4 py-3 text-left whitespace-nowrap">{rep.colRabCode}</th>
+                  <th className="min-w-[200px] px-3 py-3 text-left">{rep.colProjectName}</th>
+                  <th className="min-w-[130px] px-3 py-3 text-right whitespace-nowrap">
                     {rep.colRabBudgetPpn}
                   </th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">{rep.colWbsActual}</th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">
+                  <th className="min-w-[130px] px-3 py-3 text-right whitespace-nowrap">{rep.colWbsActual}</th>
+                  <th className="min-w-[130px] px-3 py-3 text-right whitespace-nowrap">
                     {rep.colLedgerExpenseShort}
                   </th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">
+                  <th className="min-w-[130px] px-3 py-3 text-right whitespace-nowrap">
                     {rep.colLedgerIncomeShort}
                   </th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">{rep.colGapShort}</th>
-                  <th className="px-3 py-3 text-right whitespace-nowrap">{rep.colAbsorptionPct}</th>
-                  <th className="px-4 py-3 text-left whitespace-nowrap">{rep.colStatus}</th>
+                  <th className="min-w-[120px] px-3 py-3 text-right whitespace-nowrap">{rep.colGapShort}</th>
+                  <th className="min-w-[84px] px-3 py-3 text-right whitespace-nowrap">{rep.colAbsorptionPct}</th>
+                  <th className="min-w-[130px] px-4 py-3 text-left whitespace-nowrap">{rep.colStatus}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -789,6 +992,15 @@ export const AccountingReportsView = memo(function AccountingReportsView({
           </div>
         </CollapsibleSection>
       )}
+
+      <CorporateSignatureBlock
+        printOnly
+        makerName={makerName}
+        makerUsername={makerUsername}
+        makerRole={makerRole}
+        makerTimestamp={printedAt}
+        checkerRole="Finance Controller / Checker"
+      />
     </div>
   );
 });

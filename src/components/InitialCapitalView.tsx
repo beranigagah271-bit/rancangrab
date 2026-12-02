@@ -1,5 +1,6 @@
 import {
   Download,
+  Info,
   Landmark,
   Pencil,
   PiggyBank,
@@ -8,7 +9,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext.tsx';
 import type {
   CapitalSourceType,
@@ -29,6 +30,8 @@ interface InitialCapitalViewProps {
   accounting: CompanyAccountingState;
   accountingSummary: AccountingSummary;
   canManage?: boolean;
+  embedded?: boolean;
+  externalAddSeq?: number;
   onAddCapital: (
     payload: Omit<InitialCapitalEntry, 'id' | 'createdAt' | 'updatedAt'>,
   ) => Promise<void>;
@@ -43,12 +46,15 @@ export const InitialCapitalView = memo(function InitialCapitalView({
   accounting,
   accountingSummary: summary,
   canManage = true,
+  embedded = false,
+  externalAddSeq = 0,
   onAddCapital,
   onUpdateCapital,
   onDeleteCapital,
 }: InitialCapitalViewProps) {
   const { t, language } = useLanguage();
   const c = t.accountingExtra.capital;
+  const cj = t.accountingExtra.coaJournal;
 
   const [sourceFilter, setSourceFilter] = useState<'all' | CapitalSourceType>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -89,7 +95,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [pureEquityCapitals, sourceFilter, searchQuery]);
 
-  const openAddModal = () => {
+  const openAddModal = useCallback(() => {
     setEditingEntry(null);
     setDate(new Date().toISOString().slice(0, 10));
     setReferenceNo(
@@ -102,7 +108,13 @@ export const InitialCapitalView = memo(function InitialCapitalView({
     setNotes('');
     setError(null);
     setModalOpen(true);
-  };
+  }, [accounting.initialCapitals.length]);
+
+  useEffect(() => {
+    if (externalAddSeq > 0 && canManage) {
+      openAddModal();
+    }
+  }, [externalAddSeq, canManage, openAddModal]);
 
   const openEditModal = (item: InitialCapitalEntry) => {
     setEditingEntry(item);
@@ -172,79 +184,108 @@ export const InitialCapitalView = memo(function InitialCapitalView({
 
   return (
     <div className="space-y-6">
-      {/* Header Banner (Indigo Theme for Modal Awal) */}
+      {/* Header Banner or Embedded Single-Flow Banner */}
       <section className="rounded-lg border border-indigo-200 bg-white p-5">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
-              <Landmark className="h-4 w-4" />
-              <span>{c.eyebrow}</span>
+        {!embedded ? (
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-indigo-700">
+                <Landmark className="h-4 w-4" />
+                <span>{c.eyebrow}</span>
+              </div>
+              <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+                {c.headerTitle}
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{c.headerSubtitle}</p>
             </div>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
-              {c.headerTitle}
-            </h1>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">{c.headerSubtitle}</p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {t.common.exportCsv}
+              </button>
+              {canManage ? (
+                <button
+                  type="button"
+                  onClick={openAddModal}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-800"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {c.addButtonLabel}
+                </button>
+              ) : (
+                <span className="text-[11px] font-medium text-slate-500">
+                  {t.common.readOnlyMode}
+                </span>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Unified Anti-Double-Counting Notice */}
+        <div
+          className={`${embedded ? '' : 'mt-4 '}flex flex-col justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-950 sm:flex-row sm:items-center`}
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700" />
+            <div className="min-w-0">
+              <div className="font-semibold text-indigo-950">
+                {cj.equitySingleFlowNoticeTitle}
+              </div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-indigo-900">
+                {cj.equitySingleFlowNoticeBody}
+              </p>
+            </div>
+          </div>
+          {embedded && (
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-indigo-200 bg-white px-3 py-2 text-xs font-medium text-indigo-900 hover:bg-indigo-100/70 sm:self-center whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               {t.common.exportCsv}
             </button>
-            {canManage ? (
-              <button
-                type="button"
-                onClick={openAddModal}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-800"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                {c.addButtonLabel}
-              </button>
-            ) : (
-              <span className="text-[11px] font-medium text-slate-500">
-                {t.common.readOnlyMode}
-              </span>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Summary Cards */}
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="min-w-0 rounded-lg border border-indigo-200 bg-indigo-50 p-4 sm:p-5">
             <div className="text-xs font-medium text-indigo-900">{c.totalEquityCardTitle}</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
+            <div className="mt-2 font-mono text-2xl font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
               {formatIDR(summary.totalInitialCapital, language)}
             </div>
-            <div className="mt-1 text-[11px] text-indigo-800 tabular-nums">
+            <div className="mt-1.5 text-[11px] text-indigo-800 tabular-nums">
               {c.totalEquityCardSub(pureEquityCapitals.filter(isApprovedRecord).length)}
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:p-5">
             <div className="text-xs font-medium text-slate-600">{c.usedEquityCardTitle}</div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+            <div className="mt-2 font-mono text-2xl font-semibold text-slate-900 tabular-nums whitespace-nowrap">
               {formatIDR(summary.capitalUsed, language)}
             </div>
-            <div className="mt-1 text-[11px] text-slate-500 tabular-nums">
+            <div className="mt-1.5 text-[11px] text-slate-500 tabular-nums">
               {summary.capitalUsed === 0
                 ? c.usedEquityZeroSub
                 : c.usedEquityPctSub(summary.capitalUtilizationPercent.toFixed(1))}
             </div>
           </div>
 
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4">
+          <div className="min-w-0 rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 sm:p-5">
             <div className="flex items-center justify-between text-xs font-medium text-emerald-900">
               <span>{c.remainingEquityCardTitle}</span>
               <PiggyBank className="h-4 w-4 text-emerald-700" />
             </div>
-            <div className="mt-1.5 font-mono text-2xl font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
+            <div className="mt-2 font-mono text-2xl font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
               {formatIDR(summary.remainingUnusedCapital, language)}
             </div>
-            <div className="mt-1 text-[11px] text-emerald-800">{c.remainingEquitySub}</div>
+            <div className="mt-1.5 text-[11px] text-emerald-800">{c.remainingEquitySub}</div>
           </div>
         </div>
 
@@ -280,7 +321,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
         summaryText={c.breakdownSummary(formatCompactIDR(summary.totalInitialCapital, language))}
         bodyClassName="p-4"
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {CAPITAL_SOURCE_LIST.map((src) => {
             const val = summary.capitalBySource[src] || 0;
             const active = sourceFilter === src;
@@ -363,16 +404,16 @@ export const InitialCapitalView = memo(function InitialCapitalView({
         </div>
 
         <div className="max-h-[440px] overflow-x-auto overflow-y-auto scroll-thin">
-          <table className="w-full border-collapse text-left text-xs text-slate-700">
+          <table className="w-full min-w-[900px] border-collapse text-left text-xs text-slate-700">
             <thead className="sticky top-0 z-10 bg-slate-50">
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                <th className="px-4 py-3 text-left whitespace-nowrap">{c.colDepositDate}</th>
-                <th className="px-3 py-3 text-left whitespace-nowrap">{c.colReceiptNo}</th>
-                <th className="px-3 py-3 text-left whitespace-nowrap">{c.colSourceModal}</th>
-                <th className="px-3 py-3 text-left">{c.colContributor}</th>
-                <th className="px-3 py-3 text-left">{c.colDescription}</th>
-                <th className="px-3 py-3 text-right whitespace-nowrap">{c.colNominalModal}</th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">{c.colAction}</th>
+                <th className="min-w-[108px] px-4 py-3 text-left whitespace-nowrap">{c.colDepositDate}</th>
+                <th className="min-w-[130px] px-3 py-3 text-left whitespace-nowrap">{c.colReceiptNo}</th>
+                <th className="min-w-[130px] px-3 py-3 text-left whitespace-nowrap">{c.colSourceModal}</th>
+                <th className="min-w-[190px] px-3 py-3 text-left">{c.colContributor}</th>
+                <th className="min-w-[210px] px-3 py-3 text-left">{c.colDescription}</th>
+                <th className="min-w-[140px] px-3 py-3 text-right whitespace-nowrap">{c.colNominalModal}</th>
+                <th className="min-w-[92px] px-4 py-3 text-right whitespace-nowrap">{c.colAction}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -489,8 +530,8 @@ export const InitialCapitalView = memo(function InitialCapitalView({
       {/* Add / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
               <h2 className="text-base font-semibold text-slate-900">
                 {editingEntry ? c.modalEditHeading : c.modalAddHeading}
               </h2>
@@ -504,7 +545,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-5 text-xs">
+            <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto scroll-thin p-5 text-xs">
               {error && (
                 <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800">
                   {error}
@@ -513,7 +554,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">{c.depositDateLabel} *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">{c.depositDateLabel} *</label>
                   <input
                     type="date"
                     value={date}
@@ -523,7 +564,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">{c.receiptNoLabel} *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">{c.receiptNoLabel} *</label>
                   <input
                     type="text"
                     value={referenceNo}
@@ -537,7 +578,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
                     {c.capitalSourceLabel} *
                   </label>
                   <select
@@ -553,7 +594,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">{c.nominalIdrLabel} *</label>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">{c.nominalIdrLabel} *</label>
                   <input
                     type="number"
                     min={0}
@@ -567,7 +608,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{c.contributorLabel} *</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{c.contributorLabel} *</label>
                 <input
                   type="text"
                   value={contributorName}
@@ -579,7 +620,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{c.descriptionLabel} *</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{c.descriptionLabel} *</label>
                 <input
                   type="text"
                   value={description}
@@ -591,7 +632,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-700">{c.notesLabel}</label>
+                <label className="mb-1.5 block text-xs font-medium text-slate-700">{c.notesLabel}</label>
                 <input
                   type="text"
                   value={notes}
@@ -601,7 +642,7 @@ export const InitialCapitalView = memo(function InitialCapitalView({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+              <div className="flex justify-end gap-2.5 border-t border-slate-100 pt-4">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}

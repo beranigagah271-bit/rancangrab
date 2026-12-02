@@ -17,11 +17,13 @@ import { CollapsibleSection } from './CollapsibleSection.tsx';
 interface PeriodLedgerViewProps {
   accounting: CompanyAccountingState;
   loanLedgerState?: LoanLedgerSyncState | null;
+  embedded?: boolean;
 }
 
 export const PeriodLedgerView = memo(function PeriodLedgerView({
   accounting,
   loanLedgerState,
+  embedded = false,
 }: PeriodLedgerViewProps) {
   const { t, language } = useLanguage();
   const p = t.accountingExtra.periods;
@@ -61,105 +63,147 @@ export const PeriodLedgerView = memo(function PeriodLedgerView({
   return (
     <div className="space-y-6">
       {/* Header & Period Granularity Switcher */}
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
-              <CalendarRange className="h-4 w-4" />
-              <span>{p.eyebrow}</span>
-            </div>
-            <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
-              {p.headerTitle}
-            </h1>
-            <p className="mt-1 text-xs leading-relaxed text-slate-600">{p.headerSubtitle}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
-              {PERIOD_TYPE_LIST.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    setPeriodMode(m);
-                    setSelectedKey('');
-                  }}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                    periodMode === m
-                      ? 'bg-blue-700 text-white'
-                      : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                  }`}
-                >
-                  {t.domain.periodTypes[m]}
-                </button>
-              ))}
+      <section className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+        {!embedded ? (
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-100 pb-4 lg:flex-row lg:items-center">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
+                <CalendarRange className="h-4 w-4" />
+                <span>{p.eyebrow}</span>
+              </div>
+              <h1 className="mt-1 text-xl font-semibold tracking-tight text-slate-900">
+                {p.headerTitle}
+              </h1>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{p.headerSubtitle}</p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportPeriodCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {t.common.exportCsv}
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                {PERIOD_TYPE_LIST.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setPeriodMode(m);
+                      setSelectedKey('');
+                    }}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                      periodMode === m
+                        ? 'bg-blue-700 text-white'
+                        : 'text-slate-700 hover:bg-white hover:text-slate-900'
+                    }`}
+                  >
+                    {t.domain.periodTypes[m]}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportPeriodCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {t.common.exportCsv}
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-3.5 lg:flex-row lg:items-center">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
+                <CalendarRange className="h-4 w-4 shrink-0" />
+                <span>{p.headerTitle}</span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-600">{p.headerSubtitle}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+                {PERIOD_TYPE_LIST.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      setPeriodMode(m);
+                      setSelectedKey('');
+                    }}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                      periodMode === m
+                        ? 'bg-blue-700 text-white'
+                        : 'text-slate-700 hover:bg-white hover:text-slate-900'
+                    }`}
+                  >
+                    {t.domain.periodTypes[m]}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportPeriodCsv}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {t.common.exportCsv}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Summary of Selected Period */}
         {activePeriod && (
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+            <div className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div className="text-[11px] font-medium text-slate-500">{p.selectedPeriodCard}</div>
-              <div className="mt-1 text-sm font-semibold text-slate-900">
+              <div className="mt-1.5 text-sm font-semibold text-slate-900">
                 {activePeriod.periodLabel}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+              <div className="mt-1 font-mono text-[11px] text-slate-500">
                 {p.modeLabelPrefix} {modeLabel}
               </div>
             </div>
 
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-3.5">
+            <div className="min-w-0 rounded-lg border border-indigo-200 bg-indigo-50/60 p-4">
               <div className="text-[11px] font-medium text-indigo-900">
                 {p.openingPlusModalCard}
               </div>
-              <div className="mt-1 font-mono text-base font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
+              <div className="mt-1.5 font-mono text-base font-semibold text-indigo-950 tabular-nums whitespace-nowrap">
                 {formatIDR(
                   activePeriod.openingCapitalAndCash + activePeriod.capitalAddedInPeriod,
                   language,
                 )}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-indigo-700 tabular-nums whitespace-nowrap">
+              <div className="mt-1 font-mono text-[11px] text-indigo-700 tabular-nums whitespace-nowrap">
                 {p.capitalInPeriodNote(formatIDR(activePeriod.capitalAddedInPeriod, language))}
               </div>
             </div>
 
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5">
+            <div className="min-w-0 rounded-lg border border-emerald-200 bg-emerald-50/70 p-4">
               <div className="text-[11px] font-medium text-emerald-900">{p.incomePeriodCard}</div>
-              <div className="mt-1 font-mono text-base font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
+              <div className="mt-1.5 font-mono text-base font-semibold text-emerald-950 tabular-nums whitespace-nowrap">
                 {formatIDR(activePeriod.incomeRealized, language)}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-emerald-800 tabular-nums whitespace-nowrap">
+              <div className="mt-1 font-mono text-[11px] text-emerald-800 tabular-nums whitespace-nowrap">
                 {p.incomeCountNote(activePeriod.incomes.length)}
               </div>
             </div>
 
-            <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3.5">
+            <div className="min-w-0 rounded-lg border border-rose-200 bg-rose-50/70 p-4">
               <div className="text-[11px] font-medium text-rose-900">{p.expensePeriodCard}</div>
-              <div className="mt-1 font-mono text-base font-semibold text-rose-950 tabular-nums whitespace-nowrap">
+              <div className="mt-1.5 font-mono text-base font-semibold text-rose-950 tabular-nums whitespace-nowrap">
                 {formatIDR(activePeriod.expenseRealized, language)}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-rose-800 tabular-nums whitespace-nowrap">
+              <div className="mt-1 font-mono text-[11px] text-rose-800 tabular-nums whitespace-nowrap">
                 {p.expenseCountNote(activePeriod.expenses.length)}
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-300 bg-slate-900 p-3.5 text-white">
+            <div className="min-w-0 rounded-lg border border-slate-300 bg-slate-900 p-4 text-white">
               <div className="text-[11px] font-medium text-slate-300">{p.endingBalanceCard}</div>
-              <div className="mt-1 font-mono text-base font-semibold tabular-nums whitespace-nowrap">
+              <div className="mt-1.5 font-mono text-base font-semibold tabular-nums whitespace-nowrap">
                 {formatIDR(activePeriod.endingBalance, language)}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-slate-300 tabular-nums whitespace-nowrap">
+              <div className="mt-1 font-mono text-[11px] text-slate-300 tabular-nums whitespace-nowrap">
                 {p.netOpPrefix} {activePeriod.netOperationalCashflow >= 0 ? '+' : ''}
                 {formatIDR(activePeriod.netOperationalCashflow, language)}
               </div>
@@ -184,16 +228,16 @@ export const PeriodLedgerView = memo(function PeriodLedgerView({
         bodyClassName="p-0"
       >
         <div className="max-h-[340px] overflow-x-auto overflow-y-auto scroll-thin">
-          <table className="w-full border-collapse text-left text-xs text-slate-700">
+          <table className="w-full min-w-[920px] border-collapse text-left text-xs text-slate-700">
             <thead className="sticky top-0 z-10 bg-slate-50">
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                <th className="px-4 py-3 text-left">{p.colPeriodMode(modeLabel)}</th>
-                <th className="px-3 py-3 text-right whitespace-nowrap">{p.colOpening}</th>
-                <th className="px-3 py-3 text-right whitespace-nowrap">{p.colCapitalIn}</th>
-                <th className="px-3 py-3 text-right whitespace-nowrap">{p.colIncomeReal}</th>
-                <th className="px-3 py-3 text-right whitespace-nowrap">{p.colExpenseReal}</th>
-                <th className="px-3 py-3 text-right whitespace-nowrap">{p.colSurplusDeficit}</th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">{p.colEndingPeriod}</th>
+                <th className="min-w-[170px] px-4 py-3 text-left">{p.colPeriodMode(modeLabel)}</th>
+                <th className="min-w-[125px] px-3 py-3 text-right whitespace-nowrap">{p.colOpening}</th>
+                <th className="min-w-[122px] px-3 py-3 text-right whitespace-nowrap">{p.colCapitalIn}</th>
+                <th className="min-w-[125px] px-3 py-3 text-right whitespace-nowrap">{p.colIncomeReal}</th>
+                <th className="min-w-[125px] px-3 py-3 text-right whitespace-nowrap">{p.colExpenseReal}</th>
+                <th className="min-w-[125px] px-3 py-3 text-right whitespace-nowrap">{p.colSurplusDeficit}</th>
+                <th className="min-w-[128px] px-4 py-3 text-right whitespace-nowrap">{p.colEndingPeriod}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -270,7 +314,7 @@ export const PeriodLedgerView = memo(function PeriodLedgerView({
             formatCompactIDR(activePeriod.expenseRealized, language),
           )}
           headerExtra={
-            <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+            <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => setActiveDetailTab('income')}

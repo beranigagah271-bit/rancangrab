@@ -87,9 +87,9 @@ export function EstimatorApprovalModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="approve-modal-title"
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl"
+        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <ClipboardCheck className="h-4 w-4 shrink-0 text-blue-700" />
@@ -114,7 +114,7 @@ export function EstimatorApprovalModal({
           </button>
         </div>
 
-        <div className="space-y-5 p-6 text-xs">
+        <div className="flex-1 space-y-5 overflow-y-auto scroll-thin p-6 text-xs">
           {/* Compile Verification Checklist */}
           <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
@@ -151,19 +151,19 @@ export function EstimatorApprovalModal({
 
           {/* Compiled Financial Summary */}
           <div className="grid grid-cols-1 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="p-3.5">
+            <div className="min-w-0 p-3.5">
               <div className="text-slate-500">{am.subtotalLabel}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums whitespace-nowrap text-slate-900">
                 {formatIDR(summary.subtotalBudget, language)}
               </div>
             </div>
-            <div className="p-3.5">
+            <div className="min-w-0 p-3.5">
               <div className="text-slate-500">{am.taxAndIkwLabel(project.taxPercent)}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums whitespace-nowrap text-slate-900">
                 {formatIDR(summary.taxAmount, language)} · {project.regionalIndex.toFixed(2)}x
               </div>
             </div>
-            <div className="p-3.5">
+            <div className="min-w-0 p-3.5">
               <div className="text-slate-500">{am.compiledTotalLabel}</div>
               <div className="mt-1 font-mono text-sm font-semibold tabular-nums whitespace-nowrap text-blue-700">
                 {formatIDR(summary.grandTotalBudget, language)}

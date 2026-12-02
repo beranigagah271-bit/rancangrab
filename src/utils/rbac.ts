@@ -25,16 +25,26 @@ export interface RolePermissionMatrix {
   canCreatePendingUsers: boolean; // Maker: Admin can propose new Estimator / PM accounts
   canReviewPendingUsers: boolean; // Checker: Estimator can approve/reject pending user accounts
   canReviewDualControl: boolean; // Checker: Estimator & Admin pengawas can access Dual Control Queue
+  canViewPipeline: boolean; // View pipeline deals (PM sees Won deals only)
+  canManagePipeline: boolean; // Create/edit/convert pipeline deals (Admin & Estimator)
+  canViewHrDirectory: boolean; // View Personnel & Org Directory + Project Allocation
+  canManageHrAndPayroll: boolean; // Full CRUD employees, CV, contracts, payroll & COA posting (Admin & HR)
+  canViewPrivateSalary: boolean; // View private salary breakdown & payroll ledger (Admin & HR only)
   isReadOnlyInquiryOnMasterAndFinance: boolean; // Estimator: read-only inquiry on finance, RAB, AHSP, database
   isPmExclusiveMode: boolean; // Project Manager: isolated exclusively inside Project Management
 }
 
 const FIN_VIEWS: ActiveView[] = [
   'fin_dashboard',
+  'fin_ledger',
   'fin_capital',
   'fin_income',
   'fin_expense',
+  'fin_vendors',
   'fin_periods',
+  'fin_coa_journal',
+  'fin_statements',
+  'fin_tax',
   'fin_reports',
 ];
 
@@ -53,10 +63,18 @@ export const RBAC_POLICIES: Record<UserRole, RolePermissionMatrix> = {
     role: 'Administrator',
     label: 'ADMIN',
     shortAccessRule:
-      'Full CRUD (Create, Read, Update, Delete) ke seluruh modul: Database Harga, AHSP, Pembukuan Keuangan, RAB, Project Management, serta Backup & User.',
+      'Full CRUD (Create, Read, Update, Delete) ke seluruh modul: Pipeline Bisnis, Kepegawaian & Payroll, Database Harga, AHSP, Pembukuan Keuangan, RAB, Project Management, serta Backup & User.',
     defaultView: 'fin_dashboard',
     allowedMenuGroups: ['fin', 'rab', 'pm'],
-    allowedViews: [...FIN_VIEWS, ...RAB_VIEWS, ...PM_VIEWS, 'user_management', 'dual_control_queue'],
+    allowedViews: [
+      'pipeline',
+      ...FIN_VIEWS,
+      ...RAB_VIEWS,
+      ...PM_VIEWS,
+      'hr_payroll',
+      'user_management',
+      'dual_control_queue',
+    ],
     canManageMasterData: true,
     canManageRabStructure: true,
     canManageAccounting: true,
@@ -72,6 +90,42 @@ export const RBAC_POLICIES: Record<UserRole, RolePermissionMatrix> = {
     canCreatePendingUsers: true,
     canReviewPendingUsers: false,
     canReviewDualControl: true,
+    canViewPipeline: true,
+    canManagePipeline: true,
+    canViewHrDirectory: true,
+    canManageHrAndPayroll: true,
+    canViewPrivateSalary: true,
+    isReadOnlyInquiryOnMasterAndFinance: false,
+    isPmExclusiveMode: false,
+  },
+  HR: {
+    role: 'HR',
+    label: 'HR & PAYROLL',
+    shortAccessRule:
+      'Akses penuh mengelola data kepegawaian, status kontrak, CV, uraian tugas organisasi, serta penggajian (Payroll) dan sinkronisasi jurnal COA.',
+    defaultView: 'hr_payroll',
+    allowedMenuGroups: [],
+    allowedViews: ['hr_payroll'],
+    canManageMasterData: false,
+    canManageRabStructure: false,
+    canManageAccounting: false,
+    canManageLoans: false,
+    canSyncEcosystem: false,
+    canCreateOrDeleteProject: false,
+    canImportDocuments: false,
+    canManageUsersAndBackup: false,
+    canApproveRabAndDocuments: false,
+    canTrackPmExecution: false,
+    canUploadProjectDocuments: false,
+    canDeleteProjectDocuments: false,
+    canCreatePendingUsers: false,
+    canReviewPendingUsers: false,
+    canReviewDualControl: false,
+    canViewPipeline: false,
+    canManagePipeline: false,
+    canViewHrDirectory: true,
+    canManageHrAndPayroll: true,
+    canViewPrivateSalary: true,
     isReadOnlyInquiryOnMasterAndFinance: false,
     isPmExclusiveMode: false,
   },
@@ -79,10 +133,18 @@ export const RBAC_POLICIES: Record<UserRole, RolePermissionMatrix> = {
     role: 'Estimator',
     label: 'ESTIMATOR',
     shortAccessRule:
-      'Hanya memiliki hak akses Inquiry (melihat data, pencarian, pratinjau, ekspor) & Approval (persetujuan dokumen/RAB final & persetujuan antrean Dual Control). Tidak dapat input/edit master harga, AHSP, atau pembukuan.',
+      'Mengelola & mengonversi Pipeline Bisnis/Tender serta Draf RAB Penawaran, Inquiry Pembukuan/AHSP, Alokasi SDM Proyek (tanpa data gaji), serta Approval Dokumen/RAB Final & Dual Control.',
     defaultView: 'dashboard',
     allowedMenuGroups: ['fin', 'rab', 'pm'],
-    allowedViews: [...FIN_VIEWS, ...RAB_VIEWS, ...PM_VIEWS, 'account_approval', 'dual_control_queue'],
+    allowedViews: [
+      'pipeline',
+      ...FIN_VIEWS,
+      ...RAB_VIEWS,
+      ...PM_VIEWS,
+      'hr_payroll',
+      'account_approval',
+      'dual_control_queue',
+    ],
     canManageMasterData: false,
     canManageRabStructure: false,
     canManageAccounting: false,
@@ -98,6 +160,11 @@ export const RBAC_POLICIES: Record<UserRole, RolePermissionMatrix> = {
     canCreatePendingUsers: false,
     canReviewPendingUsers: true,
     canReviewDualControl: true,
+    canViewPipeline: true,
+    canManagePipeline: true,
+    canViewHrDirectory: true,
+    canManageHrAndPayroll: false,
+    canViewPrivateSalary: false,
     isReadOnlyInquiryOnMasterAndFinance: true,
     isPmExclusiveMode: false,
   },
@@ -105,10 +172,10 @@ export const RBAC_POLICIES: Record<UserRole, RolePermissionMatrix> = {
     role: 'Project Manager',
     label: 'PROJECT MANAGER (PM)',
     shortAccessRule:
-      'Eksklusif hanya mengakses modul Project Management (Overview, Planning, Progress, Financial Control, Reports). Modul Pembukuan Keuangan, Database Harga & RAB Analisa disembunyikan total.',
+      'Eksklusif mengakses modul Project Management, kontrak tender berstatus Won, serta alokasi tenaga kerja SDM proyek (tanpa data gaji privat).',
     defaultView: 'pm_overview',
     allowedMenuGroups: ['pm'],
-    allowedViews: [...PM_VIEWS],
+    allowedViews: ['pipeline', 'hr_payroll', ...PM_VIEWS],
     canManageMasterData: false,
     canManageRabStructure: false,
     canManageAccounting: false,
@@ -124,6 +191,11 @@ export const RBAC_POLICIES: Record<UserRole, RolePermissionMatrix> = {
     canCreatePendingUsers: false,
     canReviewPendingUsers: false,
     canReviewDualControl: false,
+    canViewPipeline: true,
+    canManagePipeline: false,
+    canViewHrDirectory: true,
+    canManageHrAndPayroll: false,
+    canViewPrivateSalary: false,
     isReadOnlyInquiryOnMasterAndFinance: false,
     isPmExclusiveMode: true,
   },

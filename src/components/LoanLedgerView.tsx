@@ -499,8 +499,8 @@ export const LoanLedgerView = memo(function LoanLedgerView({
       {/* Interactive Inline Loan Facility Form (Add / Edit) */}
       {loanFormOpen && isAdmin && (
         <section className="rounded-lg border border-blue-200 bg-blue-50/40 p-5">
-          <div className="flex items-center justify-between border-b border-blue-200/70 pb-3">
-            <div>
+          <div className="flex items-start justify-between gap-3 border-b border-blue-200/70 pb-3">
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold text-slate-900">
                 {editingLoanId ? lx.editFormTitle : lx.addFormTitle}
               </h3>
@@ -510,7 +510,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               type="button"
               onClick={closeLoanForm}
               aria-label={lx.closeFormTitle}
-              className="rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-slate-800"
+              className="shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-white hover:text-slate-800"
             >
               <X className="h-4 w-4" />
             </button>
@@ -526,10 +526,10 @@ export const LoanLedgerView = memo(function LoanLedgerView({
             </div>
           )}
 
-          <form onSubmit={handleSaveLoan} className="mt-4 space-y-3.5 text-xs">
+          <form onSubmit={handleSaveLoan} className="mt-4 space-y-4 text-xs">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label htmlFor="loan-bank" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-bank" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldBankName}
                 </label>
                 <input
@@ -544,7 +544,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-type" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-type" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldLoanType}
                 </label>
                 <input
@@ -559,7 +559,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-agreement" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-agreement" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldAgreementNo}
                 </label>
                 <input
@@ -574,9 +574,9 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label htmlFor="loan-plafond" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-plafond" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldPlafond}
                 </label>
                 <input
@@ -593,7 +593,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-outstanding" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-outstanding" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldOutstanding}
                 </label>
                 <input
@@ -611,7 +611,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-rate" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-rate" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldInterestRate}
                 </label>
                 <input
@@ -628,14 +628,14 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-ratetype" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-ratetype" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldRateType}
                 </label>
                 <select
                   id="loan-ratetype"
                   value={loanForm.rate_type}
                   onChange={(e) => setLoanForm((f) => ({ ...f, rate_type: e.target.value }))}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
                 >
                   <option value="Fixed">{lx.rateTypeFixed}</option>
                   <option value="Floating">{lx.rateTypeFloating}</option>
@@ -645,9 +645,9 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
               <div>
-                <label htmlFor="loan-tenor" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-tenor" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldTenor}
                 </label>
                 <input
@@ -663,7 +663,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-paid" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-paid" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.paidInstallmentsLabel}
                 </label>
                 <input
@@ -681,7 +681,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-start" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-start" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.startDateLabel}
                 </label>
                 <input
@@ -695,7 +695,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-maturity" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-maturity" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldMaturity}
                 </label>
                 <input
@@ -709,14 +709,14 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="loan-status" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-status" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.fieldStatus}
                 </label>
                 <select
                   id="loan-status"
                   value={loanForm.status}
                   onChange={(e) => setLoanForm((f) => ({ ...f, status: e.target.value }))}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
                 >
                   <option value="aktif">{t.domain.loanStatuses.aktif}</option>
                   <option value="lunas">{lx.statusSettledZero}</option>
@@ -727,7 +727,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="loan-debt-code" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-debt-code" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.debtCoaCodeLabel}
                 </label>
                 <input
@@ -742,7 +742,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
                 />
               </div>
               <div>
-                <label htmlFor="loan-debt-name" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="loan-debt-name" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.debtCoaAccountLabel}
                 </label>
                 <input
@@ -893,14 +893,14 @@ export const LoanLedgerView = memo(function LoanLedgerView({
           bodyClassName="p-0"
         >
           <div className="max-h-[340px] overflow-x-auto overflow-y-auto scroll-thin">
-            <table className="w-full border-collapse text-left text-xs text-slate-700">
+            <table className="w-full min-w-[660px] border-collapse text-left text-xs text-slate-700">
               <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                  <th className="px-3 py-2.5">{t.loanLedger.colBankAndContract}</th>
-                  <th className="px-3 py-2.5 text-right">{t.loanLedger.colPlafond}</th>
-                  <th className="px-3 py-2.5 text-right">{t.loanLedger.colOutstanding}</th>
-                  <th className="px-3 py-2.5 text-right">{t.loanLedger.colInterest}</th>
-                  {isAdmin && <th className="px-3 py-2.5 text-right">{t.loanLedger.colAction}</th>}
+                  <th className="min-w-[230px] py-2.5 pl-4 pr-3">{t.loanLedger.colBankAndContract}</th>
+                  <th className="min-w-[105px] px-3 py-2.5 text-right whitespace-nowrap">{t.loanLedger.colPlafond}</th>
+                  <th className="min-w-[115px] px-3 py-2.5 text-right whitespace-nowrap">{t.loanLedger.colOutstanding}</th>
+                  <th className="min-w-[110px] px-3 py-2.5 text-right whitespace-nowrap">{t.loanLedger.colInterest}</th>
+                  {isAdmin && <th className="min-w-[125px] py-2.5 pl-3 pr-4 text-right whitespace-nowrap">{t.loanLedger.colAction}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1055,17 +1055,17 @@ export const LoanLedgerView = memo(function LoanLedgerView({
           }
           bodyClassName="p-5"
         >
-          <form onSubmit={handleSubmitPush} className="space-y-3.5 text-xs">
+          <form onSubmit={handleSubmitPush} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="push-proj" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="push-proj" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.sourceProjectLabel}
                 </label>
                 <select
                   id="push-proj"
                   value={pushProjectId}
                   onChange={(e) => setPushProjectId(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
                 >
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1076,14 +1076,14 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="push-source" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="push-source" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {lx.sourceAmountLabel}
                 </label>
                 <select
                   id="push-source"
                   value={sourceMode}
                   onChange={(e) => setSourceMode(e.target.value as NominalSourceMode)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
                 >
                   <option value="credited">
                     {lx.optCreditedProof(formatCompactIDR(selectedProjectCredited, language))}
@@ -1109,7 +1109,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="push-amount" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="push-amount" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.journalNominalLabel}
                 </label>
                 {sourceMode === 'manual' ? (
@@ -1134,7 +1134,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="push-date" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="push-date" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.journalDateLabel}
                 </label>
                 <input
@@ -1149,14 +1149,14 @@ export const LoanLedgerView = memo(function LoanLedgerView({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="push-debit" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="push-debit" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.debitCoaLabel}
                 </label>
                 <select
                   id="push-debit"
                   value={debitCode}
                   onChange={(e) => setDebitCode(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
                 >
                   {accounts.length > 0 ? (
                     accounts.map((a) => (
@@ -1175,14 +1175,14 @@ export const LoanLedgerView = memo(function LoanLedgerView({
               </div>
 
               <div>
-                <label htmlFor="push-credit" className="mb-1 block text-xs font-medium text-slate-700">
+                <label htmlFor="push-credit" className="mb-1.5 block text-xs font-medium text-slate-700">
                   {ll.creditCoaLabel}
                 </label>
                 <select
                   id="push-credit"
                   value={creditCode}
                   onChange={(e) => setCreditCode(e.target.value)}
-                  className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                  className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
                 >
                   {accounts.length > 0 ? (
                     accounts.map((a) => (
@@ -1202,7 +1202,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
             </div>
 
             <div>
-              <label htmlFor="push-desc" className="mb-1 block text-xs font-medium text-slate-700">
+              <label htmlFor="push-desc" className="mb-1.5 block text-xs font-medium text-slate-700">
                 {lx.journalDescLabel}
               </label>
               <input
@@ -1260,15 +1260,15 @@ export const LoanLedgerView = memo(function LoanLedgerView({
         bodyClassName="p-0"
       >
         <div className="max-h-[340px] overflow-x-auto overflow-y-auto scroll-thin">
-          <table className="w-full border-collapse text-left text-xs text-slate-700">
+          <table className="w-full min-w-[840px] border-collapse text-left text-xs text-slate-700">
             <thead className="sticky top-0 z-10 bg-slate-50">
               <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                <th className="py-3 pl-5 pr-3">{lx.colRabProject}</th>
-                <th className="px-3 py-3 text-right">{lx.colRabBudgetVat}</th>
-                <th className="px-3 py-3 text-right">{lx.colActualCostAc}</th>
-                <th className="px-3 py-3 text-right">{lx.colCreditedProof}</th>
-                <th className="px-3 py-3 text-right">{lx.colLiquidityShare}</th>
-                <th className="py-3 pl-3 pr-5 text-right">{lx.colRecordJournal}</th>
+                <th className="min-w-[220px] py-3 pl-5 pr-3">{lx.colRabProject}</th>
+                <th className="min-w-[135px] px-3 py-3 text-right whitespace-nowrap">{lx.colRabBudgetVat}</th>
+                <th className="min-w-[135px] px-3 py-3 text-right whitespace-nowrap">{lx.colActualCostAc}</th>
+                <th className="min-w-[135px] px-3 py-3 text-right whitespace-nowrap">{lx.colCreditedProof}</th>
+                <th className="min-w-[95px] px-3 py-3 text-right whitespace-nowrap">{lx.colLiquidityShare}</th>
+                <th className="min-w-[130px] py-3 pl-3 pr-5 text-right whitespace-nowrap">{lx.colRecordJournal}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -1346,7 +1346,7 @@ export const LoanLedgerView = memo(function LoanLedgerView({
           syncHistory.length,
         )}
         headerExtra={
-          <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1">
+          <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => setLedgerActivityTab('journals')}
@@ -1386,12 +1386,12 @@ export const LoanLedgerView = memo(function LoanLedgerView({
       >
         {ledgerActivityTab === 'journals' ? (
           <div className="max-h-[300px] overflow-x-auto overflow-y-auto scroll-thin">
-            <table className="w-full border-collapse text-left text-xs text-slate-700">
+            <table className="w-full min-w-[560px] border-collapse text-left text-xs text-slate-700">
               <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                  <th className="px-4 py-2.5">{ll.colVoucherDate}</th>
-                  <th className="px-4 py-2.5">{ll.colJournalNote}</th>
-                  <th className="px-4 py-2.5 text-right">{ll.colJournalNominal}</th>
+                  <th className="min-w-[155px] px-4 py-2.5 whitespace-nowrap">{ll.colVoucherDate}</th>
+                  <th className="min-w-[260px] px-4 py-2.5">{ll.colJournalNote}</th>
+                  <th className="min-w-[135px] px-4 py-2.5 text-right whitespace-nowrap">{ll.colJournalNominal}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1426,13 +1426,13 @@ export const LoanLedgerView = memo(function LoanLedgerView({
           </div>
         ) : ledgerActivityTab === 'coa' ? (
           <div className="max-h-[300px] overflow-x-auto overflow-y-auto scroll-thin">
-            <table className="w-full border-collapse text-left text-xs text-slate-700">
+            <table className="w-full min-w-[660px] border-collapse text-left text-xs text-slate-700">
               <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                  <th className="px-4 py-2.5">{ll.colCoaCode}</th>
-                  <th className="px-4 py-2.5">{ll.colCoaName}</th>
-                  <th className="px-4 py-2.5">{lx.colCoaTypeGroup}</th>
-                  <th className="px-4 py-2.5 text-right">{ll.colCoaBalance}</th>
+                  <th className="min-w-[96px] px-4 py-2.5 whitespace-nowrap">{ll.colCoaCode}</th>
+                  <th className="min-w-[200px] px-4 py-2.5">{ll.colCoaName}</th>
+                  <th className="min-w-[200px] px-4 py-2.5 whitespace-nowrap">{lx.colCoaTypeGroup}</th>
+                  <th className="min-w-[140px] px-4 py-2.5 text-right whitespace-nowrap">{ll.colCoaBalance}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -1470,11 +1470,11 @@ export const LoanLedgerView = memo(function LoanLedgerView({
           </div>
         ) : (
           <div className="max-h-[300px] overflow-x-auto overflow-y-auto scroll-thin">
-            <table className="w-full border-collapse text-left text-xs text-slate-700">
+            <table className="w-full min-w-[500px] border-collapse text-left text-xs text-slate-700">
               <thead className="sticky top-0 z-10 bg-slate-50">
                 <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600">
-                  <th className="px-4 py-2.5">{lx.colTimeType}</th>
-                  <th className="px-4 py-2.5">{ll.colSyncSummary}</th>
+                  <th className="min-w-[180px] px-4 py-2.5 whitespace-nowrap">{lx.colTimeType}</th>
+                  <th className="min-w-[300px] px-4 py-2.5">{ll.colSyncSummary}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
